@@ -154,12 +154,15 @@ class Product:
         return "[product] DONE"
 
 
-def tree_print(root):
-    """Fingerprint of everything a reviewer judges: all files except workflow state and reviews."""
+def tree_print(root, specs=True):
+    """Fingerprint of everything a reviewer judges: all files except workflow state and reviews.
+    With specs=False, only of what the test commands can depend on."""
     listed = git(root, "ls-files", "-co", "--exclude-standard", "-z").stdout.split("\0")
     chunks = []
     for f in sorted(set(filter(None, listed))):
         if re.fullmatch(r"specs/(feedback|product)\.json|specs/([^/]+/)?(state\.json|reviews/.*)", f):
+            continue
+        if not specs and f.startswith("specs/"):
             continue
         p = root / f
         if p.is_file():
@@ -307,6 +310,10 @@ class Feature:
         ]
 
     def run_commands(self):
+        now = sha(tree_print(self.root, specs=False).encode(), json.dumps(self.state["commands"]).encode())
+        if self.state.get("commands_passed") == now:
+            print("the commands passed before and no code has changed since: not run again")
+            return []
         out = []
         for name, cmd in self.state["commands"].items():
             print(f"$ {cmd}", flush=True)
@@ -319,6 +326,8 @@ class Feature:
             if r.returncode:
                 print((r.stdout + r.stderr)[-4000:])
                 out.append(f"{name} failed (exit {r.returncode}): {cmd}")
+        self.state["commands_passed"] = None if out else now
+        self.save()
         return out
 
     def open_slices(self):

@@ -34,4 +34,6 @@ its line with [verify: inspect]. The final verifier then checks it by hand. -->
 
 ## Changes
 
-None since the first spec review.
+<!-- Only changes made after a spec review passed: what, and why. -->
+
+None.

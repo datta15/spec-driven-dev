@@ -60,11 +60,18 @@ through `CLAUDE.md`, judged the job too small for it, and delivered one script w
 10 tests. That was the right call. It found its worst bugs by trying hostile input,
 which is now part of the short path.
 
+**Easy: link checker for notes.** The first run by a session that had never seen the
+workflow. It took about half an hour, needed nobody, and passed every gate: spec review in 3 rounds,
+final review in 2. The final review found four kinds of links that were silently
+missed although all tests passed. The skill and the reviewers were not listed in
+that session, so it worked from the files, and general agents played the reviewers.
+Its notes led to six small clarifications, and to not repeating a test run when no
+code has changed.
+
 ### Not tested yet
 
-- The same Claude that wrote the instructions also built the trial. A fresh session
-  that starts from `/sdd brief.md` is the real test.
-- The Stop hook script was tested on its own, not inside a live session.
+- The skill loaded by name, and the Stop hook, inside a live session. So far every
+  fresh session worked from the files instead.
 - An existing codebase, a user interface, and a project too big for one feature.
 
 [1]: https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html

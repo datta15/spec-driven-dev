@@ -132,15 +132,19 @@ run `sdd gate`, and commit the specs.
 
 1. Read the slice, the parts of `design.md` it names, and the code it touches.
 2. Write the tests for its acceptance criteria first, run them, and see them fail
-   for the right reason. Put the criterion ID in each test, in the name
+   for the right reason. If one passes at once because an earlier slice already did
+   the work, break the code for a moment to see that the test notices. Put the criterion ID in each test, in the name
    (`test_ac_1_2_rejects_negative`) or in a comment or string (`AC-1.2`).
 3. Write the simplest code that passes.
 4. Run the real thing the way a user would, not only the tests. Compare with the
    slice.
 5. Clean up what you just wrote. Add nothing that no criterion asks for.
-6. Run `sdd slice-done NN`. It runs every registered command, so earlier slices
-   are checked again too.
+6. Run `sdd slice-done NN`. It runs every registered command itself, so earlier
+   slices are checked too and you need not run the full suite just before it.
 7. Commit the code, tests and spec changes together: `feat(<feature>): slice NN ...`.
+
+If a slice needs a detail that is planned for a later one, move that detail and its
+criterion here in both files.
 
 If a check fails, find the cause before you change anything. After three
 different attempts at the same failure, stop patching: re-read the slice and the
@@ -229,7 +233,9 @@ You will learn things while building. Never let code and spec disagree silently.
 - **Slice or design detail:** edit the file, and add a line to Decisions in
   `design.md` with the reason. Go on.
 - **Requirement or acceptance criterion:** edit it, say why under Changes in
-  `requirements.md`, and get a new spec review. The done gate insists on it. If
+  `requirements.md`, and get a new spec review, passing the latest `reviews/spec-N.md`.
+  It only has to judge the change and what depends on it. The done gate insists on
+  it. If
   the change drops or weakens something the brief asked for, that is reason 1 or
   3 above, so ask.
 - **The brief:** never edit it. Record the difference in the report.

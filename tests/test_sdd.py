@@ -117,7 +117,8 @@ class Workflow(unittest.TestCase):
         self.refuses("test failed", "slice-done", "01")
         self.refuses("Stop patching", "slice-done", "01")
         (self.root / "broken").unlink()
-        self.passes("slice-done", "01")
+        self.assertIn("$ test", self.passes("slice-done", "01"))
+        self.assertIn("not run again", self.passes("slice-done", "01"))
         self.refuses("no test mentions AC-1.2", "slice-done", "02")
         self.refuses("slice 02 is not done", "gate")
 
