@@ -1,0 +1,65 @@
+# Why it works this way
+
+Researched and tried out in December 2026.
+
+## What the sources say, and what follows from it
+
+| Finding | Source | What we do |
+| :- | :- | :- |
+| Requirements, then design, then tasks, is the shape that the common tools share. | [Böckeler on Kiro, spec-kit and Tessl][1], [GitHub spec-kit][2] | The same three levels. The lowest is a slice: a spec for one runnable step. |
+| Tools often produce far too much text. One turned a small bug into 4 user stories and 16 acceptance criteria. Reviewing it was more tedious than reviewing code. | [Böckeler][1] | Small work skips the workflow. Four documents, no repeated content. |
+| Agents ignored parts of long specs, and rebuilt classes that already existed. | [Böckeler][1] | Existing code goes into Context first. Facts are checked by a script. |
+| Written instructions are followed most of the time. Only hooks and scripts are followed every time. | [Claude Code best practices][3] | Gates and a Stop hook for what must hold. Prose for judgment. |
+| Wrong technical detail in an early spec cascades into the build. | [Anthropic, harness design][4] | The design fixes interfaces, not function internals. |
+| A model judges its own work too kindly. A separate, sceptical reviewer is easier to get right. | [Anthropic, harness design][4] | Two reviewers with a fresh context. The builder may not write reviews. |
+| Reviewers who are asked for problems always find some. | [Claude Code best practices][3] | Only a wrong or untestable result blocks. |
+| Long runs fail by doing everything at once, by declaring victory early, and by leaving the next session without notes. | [Anthropic, long-running agents][5] | One slice and one commit at a time, state in a JSON file, `/sdd resume`. |
+| Tests that match a wrong spec only prove that the code matches the spec. | [Spec-driven development, arXiv 2602.00180][6] | The final review goes back to the brief, which is never edited. |
+| Have a second agent look for flaws in a spec before you build. Remove prose that only restates the code. | [O'Reilly Radar][7] | The spec review. Each level links to the one above and does not repeat it. |
+
+There is little hard evidence on how much this helps. The arXiv paper quotes an
+error reduction of up to 50% with specs refined by people, and calls the studies
+early. Separate reviewers also cost time and tokens: in Anthropic's experiment a
+full setup cost over 20 times as much as a single run, which is one more reason
+to skip this for small work.
+
+## What the trial showed
+
+The brief was half a page for a bill-splitting command line tool. The result is in
+[mock-project](https://github.com/datta15/mock-project), with every review.
+
+| Round | Result |
+| :- | :- |
+| Spec review 1 | Failed. The specs disagreed on whether a share of 0.00 is valid. Built as written, one accepted expense could have locked the user out of their data. |
+| Spec review 2 | Failed. "ana" and "Ana" in the same command would have become two people. |
+| Spec review 3 | Passed. |
+| Four slices | Each passed its gate after its tests had been seen to fail. |
+| Final review 1 | Failed, with all tests passing. Saving changed the file permissions, and a display error looked like a refusal although the expense was stored. |
+| Final review 2 | Failed. The report promised more about shared files than the code did. |
+| Final review 3 | Passed. |
+
+So the reviewers found real problems that the tests did not. The trial also
+changed the workflow:
+
+- From the second round on, a reviewer gets the previous review. The second review
+  started over and found new things, so rounds did not converge.
+- Reviewers write their own files. Copying their replies was slow and could be
+  used to edit them.
+- "Withdraw the promise instead of building more." The second final review led
+  towards features that nobody had asked for.
+- The slow test commands run only after the quick checks pass.
+
+### Not tested yet
+
+- The same Claude that wrote the instructions also built the trial. A fresh session
+  that starts from `/sdd brief.md` is the real test.
+- The Stop hook script was tested on its own, not inside a live session.
+- An existing codebase, a user interface, and a project too big for one feature.
+
+[1]: https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
+[2]: https://github.com/github/spec-kit
+[3]: https://code.claude.com/docs/en/best-practices
+[4]: https://www.anthropic.com/engineering/harness-design-long-running-apps
+[5]: https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+[6]: https://arxiv.org/abs/2602.00180
+[7]: https://www.oreilly.com/radar/the-right-amount-of-spec-for-agentic-development/
