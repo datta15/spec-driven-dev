@@ -23,3 +23,5 @@ choice it was. Everything marked Claude can be changed: say so.
 | 16 | 31 Dec 10:37 | Do not run the test commands again when no code has changed. A detail may move between slices. A second look at a changed requirement judges only the change | Notes of the link checker trial | Claude |
 | 17 | 31 Dec 10:45 | Up to five review rounds while the findings get rarer. Ask after three only if the same problem returns | The database plan took five rounds, and every round found a real way to lose data | Claude |
 | 18 | 31 Dec 10:45 | Check protocols with a small model that tries every order of events, before the review | Same trial: the reviewer found the bad orders one at a time | Claude |
+| 19 | 31 Dec 11:25 | Reviewers sort findings by the cost of finding out later. Only expensive ones block, cheap ones become tests | The notes plan took 9 review rounds and the scheduler's first feature 6. The late rounds each found one rare case that a test would have found | Claude |
+| 20 | 31 Dec 11:25 | The tool refuses the next slice until the last one is committed | Two trials built five slices in one go | Claude |

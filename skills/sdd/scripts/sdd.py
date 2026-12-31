@@ -469,6 +469,10 @@ def cmd_slice_done(f, a):
         raise SddError(f"no slice {a.slice}, there is: {', '.join(slices)}")
     s = slices[a.slice]
     problems = [f"slice {d} must be done first" for d in s["deps"] or [] if d not in f.state["slices_done"]]
+    committed = git(f.root, "show", f"HEAD:{f.state_path.relative_to(f.root).as_posix()}").stdout
+    for d in f.state["slices_done"]:
+        if d != a.slice and (not committed or d not in json.loads(committed)["slices_done"]):
+            problems.append(f"slice {d} is not committed yet: one commit per slice")
     problems += f.check_specs() + f.check_tests_cite(s["covers"])
     problems = problems or f.run_commands()
     if problems:

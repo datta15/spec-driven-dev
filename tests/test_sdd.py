@@ -45,6 +45,10 @@ class Workflow(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn(text, out)
 
+    def commit(self):
+        subprocess.run("git add -A && git -c user.name=t -c user.email=t@example.com commit -qm x",
+                       shell=True, cwd=self.root, check=True)
+
     def review(self, kind, n, verdict):
         p = self.f / f"reviews/{kind}-{n}.md"
         p.write_text(f"VERDICT: {verdict}\n")
@@ -66,6 +70,8 @@ class Workflow(unittest.TestCase):
         self.to_build()
         (self.root / "tests/t.py").write_text("def test_ac_1_1(): ...\n# AC-1.2\n")
         self.passes("slice-done", "01")
+        self.refuses("slice 01 is not committed yet", "slice-done", "02")
+        self.commit()
         self.passes("slice-done", "02")
         self.passes("gate")
         (self.f / "report.md").write_text("fine\n")

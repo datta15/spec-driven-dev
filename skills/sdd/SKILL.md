@@ -121,7 +121,8 @@ run `sdd review spec --file <that file>`.
 
 Fix blocking findings and review again. From the second round on, also give the
 reviewer the path of the previous review and nothing else, so that rounds
-converge instead of starting over. Settle every
+converge instead of starting over. Fix the kind of problem, not only the example.
+Copy everything under "For the tests" into the slices it belongs to. Settle every
 non-blocking finding in the same edit: fix it, or write down in one line why not, so
 that it does not come back in each round. After a pass, put them in the
 slices or leave them: a change to `requirements.md` needs another review. Then
@@ -143,6 +144,7 @@ run `sdd gate`, and commit the specs.
 6. Run `sdd slice-done NN`. It runs every registered command itself, so earlier
    slices are checked too and you need not run the full suite just before it.
 7. Commit the code, tests and spec changes together: `feat(<feature>): slice NN ...`.
+   Only then start the next slice. Building several at once hides which one broke what.
 
 If a slice needs a detail that is planned for a later one, move that detail and its
 criterion here in both files.

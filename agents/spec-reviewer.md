@@ -41,11 +41,23 @@ If you are given a previous review, first check that each blocking finding in it
 really fixed, then look for problems the fixes introduced, then for anything
 serious that was missed.
 
-A finding is **blocking** only if building as written would give a wrong or
-untestable result. Wording, style and nice-to-haves are not blocking. Finding
-nothing blocking is a normal outcome, so do not invent something. Do not wave a
-real problem through because it looks small either: if you wrote down a way the
-result would be wrong, it is blocking.
+Be complete in the first round: later rounds are for checking fixes. If you find one
+example of a problem, look for the others of its kind and report the kind.
+
+Sort each finding by what it costs to discover later:
+
+- **Blocking:** building as written would give a wrong or untestable result, *and*
+  correcting it after the build would be expensive: it changes an interface, a stored
+  format, a guarantee, or what the product does.
+- **For the tests:** it would go wrong, but the right behavior is clear once somebody
+  names the case, and the correction stays inside one part. Describe the case so that
+  it can be copied into a slice as a test. Rare orders of events, odd input and
+  missing messages usually belong here.
+- **Not blocking:** the rest.
+
+Finding nothing blocking is a normal outcome, so do not invent something. Do not
+wave a real problem through because it looks small either: if it is wrong, it belongs
+in one of the first two groups.
 
 Write your review to the file you were given, in exactly the form below, and
 write no other file in the repository. Then reply with the verdict line and the
@@ -55,6 +67,9 @@ blocking findings only.
 
     ## Blocking
     1. <file, ID>: <problem>. <What goes wrong if built like this>. <Suggested fix>
+
+    ## For the tests
+    - <slice or feature>: <the case, with values> -> <what must happen>
 
     ## Not blocking
     - ...
