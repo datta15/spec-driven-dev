@@ -171,7 +171,8 @@ run `sdd gate`, and commit the specs.
 6. Run `sdd slice-done NN`. It runs every registered command itself, so earlier
    slices are checked too and you need not run the full suite just before it.
 7. Commit the code, tests and spec changes together: `feat(<feature>): slice NN ...`.
-   Only then start the next slice. Building several at once hides which one broke what.
+   Do it only after `slice-done` has printed PASSED. If the branch has a remote, push,
+   because a session can be cut off at any moment. Only then start the next slice. Building several at once hides which one broke what.
 
 If a slice needs a detail that is planned for a later one, move that detail and its
 criterion here in both files.
@@ -283,4 +284,5 @@ You will learn things while building. Never let code and spec disagree silently.
 - Say something works without having run it. Quote the command and its result. If the
   evidence comes from a script, commit the script in `specs/<feature>/evidence/`, so that
   the reviewer can run it too.
-- Change files while a review is running.
+- Change files while a review is running. To use the time, prepare the next step in a
+  second working copy (`git worktree add`), and bring it over once the review is recorded.
