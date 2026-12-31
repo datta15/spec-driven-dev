@@ -108,9 +108,10 @@ run `sdd review spec --file <that file>`.
 
 Fix blocking findings and review again. From the second round on, also give the
 reviewer the path of the previous review and nothing else, so that rounds
-converge instead of starting over. Fix cheap non-blocking findings
-in the same edit as the blocking ones. After a pass, put them in the slices or
-leave them: a change to `requirements.md` needs another review. Then run `sdd gate`, and commit the specs.
+converge instead of starting over. Fix cheap non-blocking
+findings in the same edit as the blocking ones. After a pass, put them in the
+slices or leave them: a change to `requirements.md` needs another review. Then
+run `sdd gate`, and commit the specs.
 
 ## Step 3. Build, one slice at a time
 
