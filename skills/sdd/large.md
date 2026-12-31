@@ -90,7 +90,7 @@ When every feature is done, work through `specs/backlog.md`: what users would no
 first, then the rest while there is time. What stays goes into the report as known limits.
 
 When `sdd next` asks for the product review: write `specs/report.md` from the report
-template, and run the long attacks. Then start `implementation-verifier` with the
+template, and run the long attacks. Then start `implementation-verifier` on `opus` with the
 `specs/` folder path, the words "product review", and the file to write,
 `specs/reviews/product-N.md`. Run `sdd review product --file <that file>`. The work
 is done when `sdd next` prints `[product] DONE`. Then do step 5 of `SKILL.md`, once

@@ -24,8 +24,9 @@ You supply the judgment. It is written `sdd` from here on:
 
 **If you opened this file by hand** because the skill was not listed or did not load: "Input" is
 what the person asked for, `${CLAUDE_SKILL_DIR}` is the folder this file is in, and
-the reviewers are the files in `.claude/agents/`. If you cannot start them by name,
-start a general agent and tell it to read that file and act as it says. No Stop
+the agents are the files in `.claude/agents/`. If you cannot start them by name, start a
+general agent, tell it to read that file and act as it says, and pass the model from the
+file's `model:` line. No Stop
 hook runs in this case, so run `sdd next` before you end a turn, and go on unless it
 says `DONE` or waiting.
 
@@ -87,6 +88,14 @@ the time belongs in the build. Specs and reviews together should take less than 
   separate command, or compare with a measurement from the same run.
 - A cheap fix with a test is never wrong, but it does not need a review round of its own.
 
+## Which model does what
+
+The strong model decides what to build, cheaper ones do what the specs and tests keep in
+place. In short: Opus for specs, spec reviews and hard slices, Sonnet for ordinary slices
+and most final reviews, Haiku only for looking things up. Read
+`${CLAUDE_SKILL_DIR}/models.md` before you cut the slices: it says when a slice is hard, how
+to hand one over, and when to move up to a stronger model.
+
 ## Step 1. Requirements
 
 Read the brief twice, then the code it touches. In an existing codebase, find
@@ -131,6 +140,7 @@ Then cut the work into slices, one file each from `templates/slice.md`:
   the design while changing it is still cheap.
 - Put the riskiest unknown next, not last.
 - A slice should be one commit that a reviewer can read in one go.
+- `Builder:` names the model that builds it, `sonnet` or `opus` (see `models.md`).
 - `Covers:` lists the acceptance criteria that the slice makes true. Every
   criterion belongs to at least one slice.
 
@@ -159,7 +169,8 @@ run `sdd gate`, and commit the specs.
 
 ## Step 3. Build, one slice at a time
 
-`sdd next` names the slice. For each one:
+`sdd next` names the slice and its builder. Hand ordinary slices to the `slice-builder` agent
+as `models.md` describes, and check what comes back. The steps are the same whoever builds:
 
 1. Read the slice, the parts of `design.md` it names, and the code it touches.
 2. Write the tests for its acceptance criteria first, run them, and see them fail
@@ -190,9 +201,13 @@ When every slice is done, run `sdd gate`, and then write `report.md` from its
 template. Commit.
 
 Start the `implementation-verifier` agent in a fresh context with the feature
-folder path and the file to write, `reviews/final-N.md`. It compares the running
+folder path and the file to write, `reviews/final-N.md`. It runs on Sonnet. Pass `opus` as the
+model if the feature carries a guarantee, or handles money, private data or access. It compares the running
 result with the *brief*, so it also catches a requirement that you misread in
 step 1. Then run `sdd review final --file <that file>`.
+
+Read its backlog too. You know better than the reviewer what the person will run into, so
+treat a finding there as blocking if it belongs there.
 
 For each blocking finding decide first which side is wrong. If the brief needs the
 behavior, fix the code, test first. If the promise appears only in your own documents

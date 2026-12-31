@@ -36,6 +36,12 @@ the design as well. After two smooth features in a row it drops a stop again. Yo
 can always just say it: "ask me less", or "let me approve the design". Your
 corrections are kept in `specs/feedback.json`, so that later features use them.
 
+**Which models it uses.** Start the session on Opus. It writes the specs and builds the hard
+parts, and hands ordinary slices and most final reviews to Sonnet, which costs half as much
+per token. Haiku only looks things up. Fable is used only if you ask. To change that, say so
+("as cheap as possible", "quality first"), or edit the `model:` line of an agent in
+`.claude/agents/`.
+
 Skip it for small changes. For a bug fix or a one-file change a normal prompt is
 faster, and the instructions tell Claude to say so.
 
@@ -48,7 +54,8 @@ faster, and the instructions tell Claude to say so.
 | [`skills/sdd/findings.md`](skills/sdd/findings.md) | What is added when the result is a measurement or prediction |
 | [`skills/sdd/templates/`](skills/sdd/templates) | Requirements, design, slice, report, and the plan of a large product |
 | [`skills/sdd/scripts/sdd.py`](skills/sdd/scripts/sdd.py) | Checks that do not depend on Claude's judgment |
-| [`agents/`](agents) | Two reviewers that start without knowing the builder's reasoning |
+| [`skills/sdd/models.md`](skills/sdd/models.md) | Which Claude model does which work, and when to move up |
+| [`agents/`](agents) | Two reviewers that start without knowing the builder's reasoning, and a builder for ordinary slices |
 | [`docs/research.md`](docs/research.md) | Why it works this way, with sources, and what the trial showed |
 
 ## What keeps it honest without you

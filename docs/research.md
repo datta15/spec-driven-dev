@@ -107,6 +107,43 @@ spreadsheet passed. The database passed after creating a folder that its test sc
 expects. In the notes app and the WebAssembly runtime 1 and 2 tests failed
 while other suites ran beside them, and passed when repeated alone.
 
+## Which model for which task
+
+Tried on 31 December 2026 with the link checker, whose specs, tests and known faults were
+already there. Every run got the same text and a copy without the later history. Six runs
+used one model each.
+
+**Building all four slices from the finished specs**, then checked with the original
+builder's 35 tests, which the runs had not seen. Differences in wording, and two cases that
+every run got wrong, are not counted.
+
+| Model | Time | Own tests | Faults in behavior | Price per token, Opus = 1 |
+| :- | :- | :- | :- | :- |
+| Haiku 5.5 | 9.3 min | 52 pass | 4: an HTML image and a link definition missed, an existing file reported, 9.6 s where 5 s is the limit | 0.025 (0.125 above 100,000 tokens of input) |
+| Sonnet 5.6 | 4.2 min | 31 pass | 0 | 0.5 |
+| Opus 5.6 | 7.8 min | 45 pass | 0 | 1 |
+
+**Final review of the version that had four known kinds of missed links:**
+
+| Model | Known kinds found | Also found |
+| :- | :- | :- |
+| Haiku 5.5 | 0 of 4 | |
+| Sonnet 5.6 | 4 of 4 | A line of stars after a code block made the program hang, which nobody had seen |
+| Opus 5.6 | 3 of 4 | A quoted fence inside a fence hides links |
+
+All three wrote PASS, because they put these findings in the backlog. So the builder now
+has to read the backlog too, and a hang or a silent wrong result with input that people
+really have counts as blocking.
+
+After that, the `slice-builder` agent built slices 01 and 02 on Sonnet in 2.8 minutes,
+through the tool and with one commit each.
+
+What follows: [`models.md`](../skills/sdd/models.md). It also rests on Anthropic's own advice
+to [start with Opus for complex work and use Sonnet for well-scoped tasks][8], and on how
+Claude Code [picks the model of an agent][9]. **How far to trust this:** one small project,
+one run per model, and the specs were good. I could not see the split of tokens per run, so
+the saving in money is not measured, only the price per token. Spec reviews were not compared.
+
 ### Not tested yet
 
 - A large product from start to end. The product review has never run.
@@ -115,6 +152,7 @@ while other suites ran beside them, and passed when repeated alone.
   [decision log](decisions.md)).
 - The skill loaded by name, and the Stop hook, in a live session. Sessions that attach the
   repository late work from the files, where no hook runs.
+- Model choice on a whole project, and its real saving. Hard slices on Sonnet.
 - Checkpoints that adapt to feedback, with a real person giving it.
 - Whether all this beats a plain prompt. No trial was built both ways.
 
@@ -125,3 +163,5 @@ while other suites ran beside them, and passed when repeated alone.
 [5]: https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
 [6]: https://arxiv.org/abs/2602.00180
 [7]: https://www.oreilly.com/radar/the-right-amount-of-spec-for-agentic-development/
+[8]: https://code.claude.com/docs/en/costs
+[9]: https://code.claude.com/docs/en/sub-agents

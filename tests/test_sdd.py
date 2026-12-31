@@ -128,6 +128,20 @@ class Workflow(unittest.TestCase):
         self.refuses("no test mentions AC-1.2", "slice-done", "02")
         self.refuses("slice 02 is not done", "gate")
 
+    def test_builder(self):
+        self.to_build()
+        slice_ = self.f / "slices/01-a.md"
+        text = SLICE.format("AC-1.1", "none")
+        self.assertIn("build slice 01 (2 left)", self.passes("next"))  # older specs name no builder
+        slice_.write_text(text + "Builder: gpt\n")
+        self.refuses("'Builder:' must be", "check")
+        slice_.write_text(text + "Builder: sonnet\n")
+        self.assertIn("build slice 01 on sonnet (2 left)", self.passes("next"))
+        self.assertNotIn("Move it up", self.sdd("slice-done", "01")[1])
+        self.refuses("Move it up", "slice-done", "01")
+        slice_.write_text(text + "Builder: opus\n")
+        self.refuses("Stop patching", "slice-done", "01")
+
     def test_final_review_goes_stale(self):
         self.to_verify()
         self.refuses("no final review", "gate")

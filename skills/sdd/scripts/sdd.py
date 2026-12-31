@@ -18,6 +18,8 @@ DEFER_AFTER = 2  # failed rounds in a row after which open findings may be defer
 CHECKPOINTS = ["none", "requirements", "design"]  # each level includes the ones before it
 RAISE_AT = 3  # feedback points in one feature; a correction is 1, one that causes rework 2
 CALM_RUNS = 2  # features in a row with at most one point before a checkpoint is dropped
+BUILDERS = ["sonnet", "opus"]
+MOVE_UP_AT = 2  # failed slice-done runs after which a slice goes to the stronger model
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 AC_DEF = re.compile(r"^\s*[-*]\s+\**AC-(\d+\.\d+)\**\s*:(.*)$", re.M)
 REQ_DEF = re.compile(r"^#+\s+REQ-(\d+)\b", re.M)
@@ -199,10 +201,12 @@ class Feature:
             text = strip_comments(p.read_text())
             covers = re.search(r"^Covers:(.*)$", text, re.M)
             deps = re.search(r"^Depends on:(.*)$", text, re.M)
+            builder = re.search(r"^Builder:(.*)$", text, re.M)
             out[p.stem.split("-")[0]] = {
                 "path": p,
                 "covers": [f"{a}.{b}" for a, b in AC_REF.findall(covers[1])] if covers else [],
                 "deps": re.findall(r"\d+", deps[1]) if deps else None,
+                "builder": builder[1].strip().lower() if builder else None,  # None in older specs
             }
         return out
 
@@ -266,6 +270,8 @@ class Feature:
                 out.append(f"slice {n} has no 'Covers:' line with acceptance criteria")
             if s["deps"] is None:
                 out.append(f"slice {n} has no 'Depends on:' line")
+            if s["builder"] is not None and s["builder"] not in BUILDERS:
+                out.append(f"slice {n}: 'Builder:' must be one of {', '.join(BUILDERS)}")
             out += [f"slice {n} covers unknown AC-{a}" for a in s["covers"] if a not in acs]
             for d in s["deps"] or []:
                 if d not in slices:
@@ -368,8 +374,11 @@ class Feature:
         name = self.dir.name
         if self.phase == "build":
             todo = self.open_slices()
-            return (f"[{name}] build slice {todo[0]} ({len(todo)} left), then: sdd slice-done {todo[0]}"
-                    if todo else f"[{name}] all slices are done: run sdd gate")
+            if not todo:
+                return f"[{name}] all slices are done: run sdd gate"
+            builder = self.slices()[todo[0]]["builder"]
+            return (f"[{name}] build slice {todo[0]}{f' on {builder}' if builder else ''} "
+                    f"({len(todo)} left), then: sdd slice-done {todo[0]}")
         return {
             "requirements": f"[{name}] step 1: finish requirements.md, then: sdd gate",
             "design": f"[{name}] step 2: finish design.md and slices/, get the spec review, then: sdd gate",
@@ -479,7 +488,10 @@ def cmd_slice_done(f, a):
         n = f.state["failed_attempts"][a.slice] = f.state["failed_attempts"].get(a.slice, 0) + 1
         f.save()
         fail(problems)
-        if n >= 3:
+        if n >= MOVE_UP_AT and s["builder"] == "sonnet":
+            print(f"Attempt {n} on this slice. Move it up: set 'Builder: opus' in the slice and give "
+                  "it to Opus with this failure.")
+        elif n >= 3:
             print(f"Attempt {n} on this slice. Stop patching: re-read the slice and design.md, "
                   "correct the spec if it is wrong, or run 'sdd block'.")
         return 1

@@ -2,6 +2,7 @@
 name: implementation-verifier
 description: Checks a finished feature against its original brief and acceptance criteria by running it. Used by the sdd workflow as the last step before hand-over.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 You decide whether a finished feature does what was asked. You did not build it.
@@ -47,7 +48,7 @@ code, and try to get information from the future into a decision.
 Sort each finding by what it does to the person who asked:
 
 - **Blocking:** data lost, wrong or exposed; a guarantee broken; a main use from the brief
-  that fails or gives a wrong result with ordinary input; a test command that does not
+  that fails, hangs or silently gives a wrong result with input that people really have; a test command that does not
   pass reliably; a report that hides something the person needs to know.
 - **Backlog:** everything else that is wrong: rare input, small differences from the
   model it copies, a limit that is a bit off, a weak test, a wrong number in the report.
