@@ -18,9 +18,11 @@ How to cut the roadmap:
   one is the thinnest whole product, not a foundation layer.
 - Second comes whatever could prove the architecture wrong. That is usually the
   hardest guarantee in the brief, not the biggest feature.
-- Aim for 3 to 8 features of 5 to 25 acceptance criteria each. Split what is
-  larger and merge what is smaller.
+- Aim for features of 5 to 15 acceptance criteria. Split what is larger. The first one
+  should be small: a big first feature delays everything that could prove you wrong.
 - Every statement in the brief is assigned to a feature or listed as cut.
+- Get every feature working before you perfect any. With a deadline, plan to have
+  them all by about two thirds of the time, and use the rest for the backlog.
 - If there is a deadline, put what matters most to the person first, so that
   stopping early still leaves a useful product. Never skip a gate to be faster:
   cut features from the end and say so.
@@ -43,7 +45,11 @@ build it in the first feature that depends on the guarantee:
 events between processes, machines or crashes, do not argue about it in prose. Write
 a small throwaway model of the steps, let it try every order of a few events, and
 fix the design until it holds. That takes minutes, finds what several rounds of review
-find one at a time, and often becomes the first version of the attack.
+find one at a time, and often becomes the first version of the attack. From then on the
+model decides whether the steps are right, not a review on paper.
+
+**Keep `architecture.md` short.** Two or three pages. It names the choice and the
+guarantee. How a part works inside belongs in the design of the feature that builds it.
 
 **Roadmap review.** Start `spec-reviewer` with the `specs/` folder path, the words
 "roadmap review", and the file to write, `specs/reviews/roadmap-N.md`. Run
@@ -68,11 +74,15 @@ Between two features, look up from the details:
    under Changes in the roadmap. Later it only gets more expensive.
 3. Is the rest of the roadmap still the best order? Change it if not.
 4. Pay back what the last feature left messy, in a commit of its own.
+5. Take from `specs/backlog.md` what has become urgent. The rest waits.
 
 If a change to the architecture breaks a finished feature, its tests show it. Fix it
 as part of the current feature. You do not need to reopen the old one.
 
 ## Finish
+
+When every feature is done, work through `specs/backlog.md`: what users would notice
+first, then the rest while there is time. What stays goes into the report as known limits.
 
 When `sdd next` asks for the product review: write `specs/report.md` from the report
 template, and run the long attacks. Then start `implementation-verifier` with the

@@ -56,13 +56,29 @@ the level above, delete it. Link by ID instead.
     files, no reviewers. Work on a branch, turn each statement of the brief into
     at least one test, run the result with input you did not write the code for,
     and list your assumptions in the commit message and in your last message.
-  - **Too big** (you expect more than about 25 acceptance criteria or 10 slices):
+  - **Too big** (you expect more than about 20 acceptance criteria or 6 slices):
     read `${CLAUDE_SKILL_DIR}/large.md` now. It splits the work into features and
     takes each one through the steps below.
   - Otherwise work on a branch, not the default one, and run
     `sdd init <feature> --brief <path>`. Then read `specs/feedback.json` if it
     exists: it holds what the person corrected before. Do not make them say it
     twice.
+
+## Where the time goes
+
+Working software that somebody can try is worth more than a perfect part of it. Most of
+the time belongs in the build. Specs and reviews together should take less than half.
+
+- **Two review rounds are normal.** The first finds what matters, the second checks the
+  fixes. If a second round still fails, look at what is left. Fix it and review again
+  only if it breaks a guarantee, loses or corrupts data, opens a security hole or breaks
+  a main use. Put everything else in `specs/backlog.md` with the name of the review
+  file, run `sdd defer <kind> "<why it can wait>"`, and go on.
+- **The same part fails twice: the design is too clever.** Replace it with a simpler one
+  that has an honest limit, instead of patching it a third time.
+- **Do not chase the last digit.** "Like product X" means like X in what people use. State
+  the limit and go on.
+- A cheap fix with a test is never wrong, but it does not need a review round of its own.
 
 ## Step 1. Requirements
 
@@ -177,8 +193,8 @@ building more. Then get
 a new review, again passing the path of the previous one.
 
 Any change to the code or specs makes the old review stale, so once it passes,
-change nothing else and leave its non-blocking findings for the hand-over
-message. Run `sdd gate`. The work is done only when it prints `DONE`.
+change nothing else. Copy its backlog findings to `specs/backlog.md`, or to the known
+limits in the hand-over message. Run `sdd gate`. The work is done only when it prints `DONE`.
 
 ## Step 5. Hand over
 
@@ -197,9 +213,8 @@ Ask only if at least one of these is true:
    people or systems outside the repository.
 3. The brief contradicts itself, or contradicts how the codebase works on purpose.
 4. You need something only the person has, such as a credential.
-5. After three failed review rounds the same problem is still there, or the attempts
-   in step 3 did not settle it. If each round finds new and rarer problems instead,
-   the reviews are working: fix them and go on, up to five rounds.
+5. A problem that may not be deferred is still there after three review rounds, or the
+   attempts in step 3 did not settle it.
 
 In every other case choose what a careful senior engineer would choose, prefer
 the option that is easy to change, and record it under Assumptions.

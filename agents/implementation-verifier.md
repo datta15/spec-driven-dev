@@ -39,12 +39,18 @@ what falls between them: several features used together, long sessions, restarts
 each guarantee in `architecture.md`, run its attack, read whether it could notice a
 real breakage, and then invent an attack of your own.
 
-A finding is **blocking** if a criterion or the brief is not met, data can be lost
-or wrong, a test proves nothing, or the report is untrue. Style is not a finding. If
-it takes input that nobody would plausibly give, and the result is a clear refusal or
-otherwise harmless, it is not blocking: it belongs under known limits in the report.
-If you saw it fail, it is blocking: do not talk yourself out of it. If you could
-not check something, say so instead of assuming that it works.
+Sort each finding by what it does to the person who asked:
+
+- **Blocking:** data lost, wrong or exposed; a guarantee broken; a main use from the brief
+  that fails or gives a wrong result with ordinary input; a test command that does not
+  pass reliably; a report that hides something the person needs to know.
+- **Backlog:** everything else that is wrong: rare input, small differences from the
+  model it copies, a limit that is a bit off, a weak test, a wrong number in the report.
+  Say how somebody would run into it, so that it can be put in order of importance.
+
+If you saw it fail, write it down. Do not talk yourself out of it, and do not call it
+blocking only because a criterion says "every" or "any". Style is not a finding. If you
+could not check something, say so instead of assuming that it works.
 
 Write your review to the file you were given, in exactly the form below, and
 write no other file in the repository. Then reply with the verdict line and the
@@ -55,8 +61,8 @@ blocking findings only.
     ## Blocking
     1. <ID or brief statement>: <what you ran> -> <what happened>, expected <what>
 
-    ## Not blocking
-    - ...
+    ## Backlog
+    - <what is wrong, with the command>. <Who would run into it>
 
     ## Evidence
     | Criterion | What I ran | Result |

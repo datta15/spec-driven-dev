@@ -144,6 +144,14 @@ class Workflow(unittest.TestCase):
         self.review("final", 5, "PASS")
         self.assertIn("DONE", self.passes("gate"))
 
+    def test_deferred_findings_let_the_feature_end(self):
+        self.to_verify()
+        self.review("final", 1, "FAIL")
+        self.review("final", 2, "FAIL")
+        (self.root / "specs/backlog.md").write_text("- final-2.md: the last digit\n")
+        self.passes("defer", "final", "nobody will notice")
+        self.assertIn("DONE", self.passes("gate"))
+
     def test_changed_requirement_needs_a_new_spec_review(self):
         self.to_verify()
         (self.f / "requirements.md").write_text(REQ.replace("then f", "then nothing"))
@@ -154,9 +162,13 @@ class Workflow(unittest.TestCase):
         self.to_build()
         self.refuses("already recorded", "review", "spec", "--file", str(self.f / "reviews/spec-1.md"))
         self.refuses("save the reviewer's reply", "review", "spec", "--file", "b.md")
-        for n in (2, 3):
-            self.assertNotIn("in a row", self.review("spec", n, "FAIL"))
-        self.assertIn("in a row", self.review("spec", 4, "FAIL"))
+        self.assertNotIn("in a row", self.review("spec", 2, "FAIL"))
+        self.refuses("review again first", "defer", "spec", "small things")
+        self.assertIn("sdd defer spec", self.review("spec", 3, "FAIL"))
+        self.refuses("name spec-3.md there", "defer", "spec", "small things")
+        (self.root / "specs/backlog.md").write_text("- from spec-3.md: a rare case\n")
+        self.passes("defer", "spec", "small things")
+        self.refuses("review again first", "defer", "spec", "again")
 
     def test_checkpoint_waits_for_the_person(self):
         self.passes("init", "thing", "--brief", "b.md", "--checkpoint", "requirements")

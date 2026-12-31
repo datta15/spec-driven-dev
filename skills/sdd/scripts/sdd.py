@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 PHASES = ["requirements", "design", "build", "verify", "done"]
-MAX_REVIEWS = 3  # failed rounds in a row before the tool says something
+DEFER_AFTER = 2  # failed rounds in a row after which open findings may be deferred
 CHECKPOINTS = ["none", "requirements", "design"]  # each level includes the ones before it
 RAISE_AT = 3  # feedback points in one feature; a correction is 1, one that causes rework 2
 CALM_RUNS = 2  # features in a row with at most one point before a checkpoint is dropped
@@ -134,7 +134,7 @@ class Product:
         r = self.state["reviews"].get(kind)
         if not r:
             return [f"no {kind} review recorded"]
-        if r["verdict"] != "PASS":
+        if r["verdict"] == "FAIL":
             return [f"the last {kind} review failed: fix its blocking findings and review again"]
         if kind == "product" and r["print"] != tree_print(self.root):
             return ["the product review is stale: the code or specs changed after it"]
@@ -290,7 +290,7 @@ class Feature:
         r = self.state["reviews"].get(kind)
         if not r:
             return [f"no {kind} review recorded"]
-        if r["verdict"] != "PASS":
+        if r["verdict"] == "FAIL":
             return [f"the last {kind} review failed: fix its blocking findings and review again"]
         now = self.spec_print() if kind == "spec" else self.tree_print()
         what = "requirements.md" if kind == "spec" else "the code or specs"
@@ -495,7 +495,7 @@ def record_review(owner, kind, file, print_):
     if p.parent != (owner.dir / "reviews").resolve() or not p.is_file():
         raise SddError(f"save the reviewer's reply in {owner.dir / 'reviews'} first")
     log = owner.state.setdefault("review_log", [])
-    if any(r["file"] == p.name for r in log):
+    if any(r["file"] == p.name and r["verdict"] != "DEFERRED" for r in log):
         raise SddError(f"{p.name} is already recorded: save each review under a new name")
     m = re.search(r"^\W*VERDICT:\W*(PASS|FAIL)\b", p.read_text(), re.M)
     if not m:
@@ -504,14 +504,35 @@ def record_review(owner, kind, file, print_):
     log.append({"kind": kind, "file": p.name, "verdict": m[1]})
     owner.save()
     print(f"recorded {kind} review: {m[1]}")
-    streak = 0
-    for r in reversed([r for r in log if r["kind"] == kind]):
-        if r["verdict"] == "PASS":
+    if m[1] == "FAIL" and streak(owner, kind) >= DEFER_AFTER:
+        print(f"{streak(owner, kind)} failed reviews in a row. Do not polish. If what is left breaks no guarantee, no "
+              f"stored data and no main use, put it in the backlog and run: sdd defer {kind} \"<why it can wait>\"")
+
+
+def streak(owner, kind):
+    """Failed reviews of this kind since the last one that passed or was deferred."""
+    n = 0
+    for r in reversed([r for r in owner.state.get("review_log", []) if r["kind"] == kind]):
+        if r["verdict"] != "FAIL":
             break
-        streak += 1
-    if streak >= MAX_REVIEWS:
-        print(f"{streak} failed reviews in a row. If the same problem keeps coming back, or this is round 5 "
-              "or later: run 'sdd block' and ask the person. If the findings are new and rarer each time, go on.")
+        n += 1
+    return n
+
+
+def cmd_defer(root, a):
+    owner = Product(root) if a.kind == "roadmap" else current(root, a.feature)
+    n = streak(owner, a.kind)
+    if n < DEFER_AFTER:
+        raise SddError(f"{n} failed {a.kind} reviews in a row: fix the findings and review again first")
+    backlog = root / "specs" / "backlog.md"
+    last = owner.state["reviews"][a.kind]["file"]
+    if not backlog.exists() or last not in backlog.read_text():
+        raise SddError(f"list the open findings in specs/backlog.md first, and name {last} there")
+    print_ = {"spec": lambda: owner.spec_print(), "final": lambda: tree_print(root), "roadmap": lambda: ""}[a.kind]()
+    owner.state["reviews"][a.kind] = {"verdict": "DEFERRED", "file": last, "print": print_}
+    owner.state["review_log"].append({"kind": a.kind, "file": last, "verdict": "DEFERRED", "why": a.why})
+    owner.save()
+    print(f"deferred what {last} left open. " + owner.next_step())
 
 
 def cmd_review(f, a):
@@ -667,6 +688,10 @@ def main():
     p.add_argument("kind", choices=["spec", "final", "roadmap", "product"])
     p.add_argument("--file", required=True)
     p.set_defaults(fn=cmd_review)
+    p = sub.add_parser("defer", help="after two failed reviews: go on, with the open findings in specs/backlog.md")
+    p.add_argument("kind", choices=["roadmap", "spec", "final"])
+    p.add_argument("why")
+    p.set_defaults(root_fn=cmd_defer)
     sub.add_parser("approve", help="the person approved the current phase").set_defaults(fn=cmd_approve)
     p = sub.add_parser("feedback", help="record a correction by the person")
     p.add_argument("text")

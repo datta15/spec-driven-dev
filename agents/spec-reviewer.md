@@ -20,6 +20,9 @@ that no feature covers, features that leave nothing usable, a hard risk that is 
 for late, an architecture that cannot keep one of its guarantees (try to construct
 the sequence of events that breaks it), a guarantee in the brief that is missing, and
 an attack that would not notice the breakage. The list below does not apply then.
+Judge the choices, not the mechanics. If a step-by-step procedure has a runnable model or
+a planned attack, do not trace it by hand: check that the model tries the right events,
+and name the ones it is missing under "For the tests".
 
 Look for problems that would make the result wrong:
 
