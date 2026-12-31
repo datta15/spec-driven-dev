@@ -20,3 +20,6 @@ choice it was. Everything marked Claude can be changed: say so.
 | 13 | 31 Dec 10:22 | The hard trial is a WebAssembly runtime that compiles to machine code | Clearly harder than the medium five, and an official test suite judges it, not Claude | Claude |
 | 14 | 31 Dec 10:22 | Easy trials are merged into mock-project's main. Each large trial stays on its own branch | Seven products in one folder would get in each other's way | Claude |
 | 15 | 31 Dec 10:23 | The very hard project is a prediction market investor, built with this workflow after the hard trial | Picked from Datta's own idea | Datta |
+| 16 | 31 Dec 10:37 | Do not run the test commands again when no code has changed. A detail may move between slices. A second look at a changed requirement judges only the change | Notes of the link checker trial | Claude |
+| 17 | 31 Dec 10:45 | Up to five review rounds while the findings get rarer. Ask after three only if the same problem returns | The database plan took five rounds, and every round found a real way to lose data | Claude |
+| 18 | 31 Dec 10:45 | Check protocols with a small model that tries every order of events, before the review | Same trial: the reviewer found the bad orders one at a time | Claude |

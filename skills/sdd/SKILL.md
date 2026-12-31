@@ -121,8 +121,9 @@ run `sdd review spec --file <that file>`.
 
 Fix blocking findings and review again. From the second round on, also give the
 reviewer the path of the previous review and nothing else, so that rounds
-converge instead of starting over. Fix cheap non-blocking
-findings in the same edit as the blocking ones. After a pass, put them in the
+converge instead of starting over. Settle every
+non-blocking finding in the same edit: fix it, or write down in one line why not, so
+that it does not come back in each round. After a pass, put them in the
 slices or leave them: a change to `requirements.md` needs another review. Then
 run `sdd gate`, and commit the specs.
 
@@ -187,7 +188,9 @@ Ask only if at least one of these is true:
    people or systems outside the repository.
 3. The brief contradicts itself, or contradicts how the codebase works on purpose.
 4. You need something only the person has, such as a credential.
-5. Three review rounds or the attempts in step 3 did not settle a problem.
+5. After three failed review rounds the same problem is still there, or the attempts
+   in step 3 did not settle it. If each round finds new and rarer problems instead,
+   the reviews are working: fix them and go on, up to five rounds.
 
 In every other case choose what a careful senior engineer would choose, prefer
 the option that is easy to change, and record it under Assumptions.

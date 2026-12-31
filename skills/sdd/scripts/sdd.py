@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 PHASES = ["requirements", "design", "build", "verify", "done"]
-MAX_REVIEWS = 3
+MAX_REVIEWS = 3  # failed rounds in a row before the tool says something
 CHECKPOINTS = ["none", "requirements", "design"]  # each level includes the ones before it
 RAISE_AT = 3  # feedback points in one feature; a correction is 1, one that causes rework 2
 CALM_RUNS = 2  # features in a row with at most one point before a checkpoint is dropped
@@ -506,7 +506,8 @@ def record_review(owner, kind, file, print_):
             break
         streak += 1
     if streak >= MAX_REVIEWS:
-        print(f"{streak} failed reviews in a row: run 'sdd block' and ask the person how to go on.")
+        print(f"{streak} failed reviews in a row. If the same problem keeps coming back, or this is round 5 "
+              "or later: run 'sdd block' and ask the person. If the findings are new and rarer each time, go on.")
 
 
 def cmd_review(f, a):

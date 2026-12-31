@@ -39,6 +39,12 @@ build it in the first feature that depends on the guarantee:
 - Keep a short run in the test command, and a longer one as a separate command that
   you run before the final and the product review.
 
+**Test a protocol before you describe it.** If a guarantee depends on the order of
+events between processes, machines or crashes, do not argue about it in prose. Write
+a small throwaway model of the steps, let it try every order of a few events, and
+fix the design until it holds. That takes minutes, finds what several rounds of review
+find one at a time, and often becomes the first version of the attack.
+
 **Roadmap review.** Start `spec-reviewer` with the `specs/` folder path, the words
 "roadmap review", and the file to write, `specs/reviews/roadmap-N.md`. Run
 `sdd review roadmap --file <that file>`, and fix and repeat like a spec review.
