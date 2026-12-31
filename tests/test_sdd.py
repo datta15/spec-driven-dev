@@ -70,6 +70,14 @@ class Workflow(unittest.TestCase):
         self.passes("gate")
         (self.f / "report.md").write_text("fine\n")
 
+    def test_install_adds_the_pointer_once(self):
+        md = self.root / "CLAUDE.md"
+        md.write_text("# Mine\n")
+        for _ in range(2):
+            subprocess.run([str(REPO / "install.sh"), str(self.root)], check=True, capture_output=True)
+        self.assertTrue(md.read_text().startswith("# Mine\n\nTo build"))
+        self.assertEqual(md.read_text().count("skills/sdd"), 1)
+
     def test_requirements_gate(self):
         self.passes("init", "thing", "--brief", "b.md")
         self.refuses("placeholders", "gate")

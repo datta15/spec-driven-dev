@@ -12,7 +12,8 @@ something in between only when a wrong guess would be expensive.
 
 You need Claude Code, git and Python 3.9 or later.
 
-1. Install it into a project, and commit what it adds under `.claude/`:
+1. Install it into a project, and commit what it adds (`.claude/` and two lines in
+   `CLAUDE.md`):
 
        ./install.sh /path/to/project
 

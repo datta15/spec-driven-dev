@@ -22,6 +22,13 @@ You supply the judgment. It is written `sdd` from here on:
 
     python3 "${CLAUDE_SKILL_DIR}/scripts/sdd.py" <command>
 
+**If you opened this file by hand** because the skill was not listed: "Input" is
+what the person asked for, `${CLAUDE_SKILL_DIR}` is the folder this file is in, and
+the reviewers are the files in `.claude/agents/`. If you cannot start them by name,
+start a general agent and tell it to read that file and act as it says. No Stop
+hook runs in this case, so run `sdd next` before you end a turn, and go on unless it
+says `DONE` or waiting.
+
 ## The files
 
 Everything for one feature lives in `specs/<feature>/`:
