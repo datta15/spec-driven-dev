@@ -51,8 +51,11 @@ the level above, delete it. Link by ID instead.
 - `resume`: run `sdd next`, read the files for the current phase and `git log
   --oneline -15`, run the project's tests once, then go on from there.
 - A path: check that the work fits this workflow.
-  - **Too small** (one sitting, a couple of files, no open design question): say
-    so, then just make the change with tests. Do not create spec files.
+  - **Too small** (one sitting, a couple of files, and every open question has an
+    answer that is easy to change later): say so and take the short path. No spec
+    files, no reviewers. Work on a branch, turn each statement of the brief into
+    at least one test, run the result with input you did not write the code for,
+    and list your assumptions in the commit message and in your last message.
   - **Too big** (you expect more than about 25 acceptance criteria or 10 slices):
     split it into features that each deliver something usable. List them in order
     in `specs/roadmap.md` and take them one at a time through all the steps.

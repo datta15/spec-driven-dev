@@ -53,6 +53,13 @@ After the trial, the checkpoints became adaptive: they start low and grow with t
 amount of feedback. The rule (three corrections, or two that cause rework) is a
 first guess, not a measured value.
 
+## Further trials, each in a fresh session
+
+**Easy: CSV to Markdown table.** Three minutes. The session found the workflow
+through `CLAUDE.md`, judged the job too small for it, and delivered one script with
+10 tests. That was the right call. It found its worst bugs by trying hostile input,
+which is now part of the short path.
+
 ### Not tested yet
 
 - The same Claude that wrote the instructions also built the trial. A fresh session
