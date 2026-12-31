@@ -25,3 +25,6 @@ choice it was. Everything marked Claude can be changed: say so.
 | 18 | 31 Dec 10:45 | Check protocols with a small model that tries every order of events, before the review | Same trial: the reviewer found the bad orders one at a time | Claude |
 | 19 | 31 Dec 11:25 | Reviewers sort findings by the cost of finding out later. Only expensive ones block, cheap ones become tests | The notes plan took 9 review rounds and the scheduler's first feature 6. The late rounds each found one rare case that a test would have found | Claude |
 | 20 | 31 Dec 11:25 | The tool refuses the next slice until the last one is committed | Two trials built five slices in one go | Claude |
+| 21 | 31 Dec 11:50 | For existing code, record the old behavior before changing it, and compare old with new | What protected the existing splitbill commands best, and was the builder's own idea | Claude |
+| 22 | 31 Dec 11:50 | From the second round on, the final reviewer checks the fixes and what changed, not everything again. Harmless results of implausible input do not block | Splitbill trips spent 57 of its 84 minutes in four final reviews, three of them about one odd input | Claude |
+| 23 | 31 Dec 11:50 | If the person is away, decide, and put the choice at the top of the report. Steps that cannot be undone still wait | The rules only knew "stop and ask" | Claude |

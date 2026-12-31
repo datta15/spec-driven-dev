@@ -8,6 +8,10 @@
 
 <<fill: the commands that were run and their result>>
 
+## Decided without you
+
+<<fill: questions you would have asked, what you chose, how to reverse it. Or "None">>
+
 ## Check these assumptions first
 
 <<fill: the ones where a wrong guess matters most>>

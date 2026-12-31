@@ -68,6 +68,13 @@ that session, so it worked from the files, and general agents played the reviewe
 Its notes led to six small clarifications, and to not repeating a test run when no
 code has changed.
 
+**Easy: trips for splitbill, a change to existing code.** 84 minutes, five slices, 81
+tests, old tests untouched. Final review took 57 of those minutes in four rounds, all
+about one unlikely input that the new options had taken away. The builder first
+withdrew the promise, and the reviewer rightly refused, because the promise came from
+the brief. Recording the old behavior first protected the known commands best. It is
+now part of step 1.
+
 ### Not tested yet
 
 - The skill loaded by name, and the Stop hook, inside a live session. So far every

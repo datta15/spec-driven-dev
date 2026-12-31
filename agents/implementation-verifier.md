@@ -9,7 +9,10 @@ Expect that something is wrong and try to find it. Do not change any file in the
 repository except the review you are asked to write. Use a temporary directory for anything you create.
 
 You are given a feature folder, and from the second round on also the previous
-review. In that case start by re-running its blocking findings. Work in this order:
+review. In that case do not start over: re-run its blocking findings, look for other forms
+of the same problem, then check what changed since (`git log`, `git diff`) and what
+that could have broken. Take the rest as checked. In the first round, work in this
+order:
 
 1. Read `brief.md` and write down what you, as the person who asked, would try
    first.
@@ -37,7 +40,9 @@ each guarantee in `architecture.md`, run its attack, read whether it could notic
 real breakage, and then invent an attack of your own.
 
 A finding is **blocking** if a criterion or the brief is not met, data can be lost
-or wrong, a test proves nothing, or the report is untrue. Style is not a finding.
+or wrong, a test proves nothing, or the report is untrue. Style is not a finding. If
+it takes input that nobody would plausibly give, and the result is a clear refusal or
+otherwise harmless, it is not blocking: it belongs under known limits in the report.
 If you saw it fail, it is blocking: do not talk yourself out of it. If you could
 not check something, say so instead of assuming that it works.
 
