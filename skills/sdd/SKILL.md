@@ -64,6 +64,11 @@ the level above, delete it. Link by ID instead.
     exists: it holds what the person corrected before. Do not make them say it
     twice.
 
+If the brief asks for a finding, such as a measurement, a prediction or a test on past
+data, also read `${CLAUDE_SKILL_DIR}/findings.md` now. If part of the work must run on
+hardware or accounts you do not have, put what depends on them behind a setting, test
+the rest with a stand-in, and deliver a command that checks the real thing.
+
 ## Where the time goes
 
 Working software that somebody can try is worth more than a perfect part of it. Most of

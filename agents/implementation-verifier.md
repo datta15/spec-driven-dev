@@ -39,6 +39,10 @@ what falls between them: several features used together, long sessions, restarts
 each guarantee in `architecture.md`, run its attack, read whether it could notice a
 real breakage, and then invent an attack of your own.
 
+**A finding.** If the result is a number, a prediction or a test on past data, read
+`.claude/skills/sdd/findings.md` too. Recompute the main number from the raw data with your own
+code, and try to get information from the future into a decision.
+
 Sort each finding by what it does to the person who asked:
 
 - **Blocking:** data lost, wrong or exposed; a guarantee broken; a main use from the brief
