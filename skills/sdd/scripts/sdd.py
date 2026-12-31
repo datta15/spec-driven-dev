@@ -21,6 +21,7 @@ CALM_RUNS = 2  # features in a row with at most one point before a checkpoint is
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 AC_DEF = re.compile(r"^\s*[-*]\s+\**AC-(\d+\.\d+)\**\s*:(.*)$", re.M)
 REQ_DEF = re.compile(r"^#+\s+REQ-(\d+)\b", re.M)
+ROADMAP_ENTRY = re.compile(r"^\d+\.\s+\**([a-z0-9][a-z0-9-]*)\**\s*:", re.M)
 AC_REF = re.compile(r"AC[-_](\d+)[._](\d+)(?!\d)", re.I)
 
 
@@ -90,6 +91,82 @@ class Feedback:
         return self.data["level"] != before
 
 
+class Product:
+    """A brief that needs several features: specs/roadmap.md and specs/architecture.md."""
+
+    def __init__(self, root):
+        self.root, self.dir = root, root / "specs"
+        self.path = self.dir / "product.json"
+        self.state = {"brief": None, "blocked": None, "reviews": {}, "review_log": []}
+        self.exists = self.path.exists()
+        if self.exists:
+            self.state.update(json.loads(self.path.read_text()))
+
+    def save(self):
+        self.path.write_text(json.dumps(self.state, indent=2) + "\n")
+
+    def entries(self):
+        p = self.dir / "roadmap.md"
+        return ROADMAP_ENTRY.findall(strip_comments(p.read_text())) if p.exists() else []
+
+    def pending(self):
+        done = {f.dir.name for f in features(self.root) if f.phase == "done"}
+        return [e for e in self.entries() if e not in done]
+
+    def check_plan(self):
+        out = []
+        for n in ("roadmap.md", "architecture.md"):
+            p = self.dir / n
+            text = strip_comments(p.read_text()) if p.exists() else ""
+            if not text.strip():
+                out.append(f"specs/{n} is missing or empty")
+            elif "<<fill" in text:
+                out.append(f"specs/{n} still has <<fill>> placeholders")
+        entries = self.entries()
+        if not entries:
+            out.append("no features in specs/roadmap.md (1. feature-name: what works afterwards)")
+        out += [f"{e} is in the roadmap twice" for e in sorted({e for e in entries if entries.count(e) > 1})]
+        if sha((self.dir / "brief.md").read_bytes()) != self.state["brief"]:
+            out.append("specs/brief.md was changed. Restore it: it is the person's own text")
+        return out
+
+    def check_review(self, kind):
+        r = self.state["reviews"].get(kind)
+        if not r:
+            return [f"no {kind} review recorded"]
+        if r["verdict"] != "PASS":
+            return [f"the last {kind} review failed: fix its blocking findings and review again"]
+        if kind == "product" and r["print"] != tree_print(self.root):
+            return ["the product review is stale: the code or specs changed after it"]
+        return []
+
+    def next_step(self):
+        if self.state["blocked"]:
+            return f"waiting for the person: {self.state['blocked']}"
+        if self.check_plan() or self.check_review("roadmap"):
+            return "[product] plan: finish specs/roadmap.md and specs/architecture.md, then get the roadmap review"
+        pending = self.pending()
+        if pending:
+            return (f"[product] {len(pending)} of {len(self.entries())} features left. "
+                    f"Start the next one: sdd init {pending[0]}")
+        if self.check_review("product"):
+            return "[product] every feature is done: get the product review"
+        return "[product] DONE"
+
+
+def tree_print(root):
+    """Fingerprint of everything a reviewer judges: all files except workflow state and reviews."""
+    listed = git(root, "ls-files", "-co", "--exclude-standard", "-z").stdout.split("\0")
+    chunks = []
+    for f in sorted(set(filter(None, listed))):
+        if re.fullmatch(r"specs/(feedback|product)\.json|specs/([^/]+/)?(state\.json|reviews/.*)", f):
+            continue
+        p = root / f
+        if p.is_file():
+            chunks += [f.encode(), p.read_bytes()]
+    return sha(*chunks)
+
+
 class Feature:
     def __init__(self, root, folder):
         self.root, self.dir = root, folder
@@ -136,16 +213,7 @@ class Feature:
         return sha(*[p.read_bytes() for p in files if p.exists()])
 
     def tree_print(self):
-        listed = git(self.root, "ls-files", "-co", "--exclude-standard", "-z").stdout.split("\0")
-        mine = self.dir.relative_to(self.root).as_posix()
-        chunks = []
-        for f in sorted(set(filter(None, listed))):
-            if f in (f"{mine}/state.json", "specs/feedback.json") or f.startswith(f"{mine}/reviews/"):
-                continue
-            p = self.root / f
-            if p.is_file():
-                chunks += [f.encode(), p.read_bytes()]
-        return sha(*chunks)
+        return tree_print(self.root)
 
     # Checks: each returns a list of problems
 
@@ -205,6 +273,14 @@ class Feature:
         out += [f"AC-{a} is not covered by any slice" for a in acs if a not in covered]
         if not self.state["commands"].get("test"):
             out.append("no test command registered (sdd commands --test ... --test-paths ...)")
+        mine = [(self.root / p).resolve() for p in self.state["test_paths"]]
+        if not mine:
+            out.append("no test paths registered (sdd commands --test-paths ...)")
+        for other in features(self.root):
+            theirs = [(self.root / p).resolve() for p in other.state["test_paths"]]
+            if other.dir != self.dir and any(m == t or m in t.parents for m in mine for t in theirs):
+                out.append(f"the test paths include those of {other.dir.name}. Criterion IDs repeat in every "
+                           "feature, so give this one its own folder or files")
         return out
 
     def check_review(self, kind):
@@ -320,6 +396,14 @@ def fail(problems):
 def cmd_init(root, a):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", a.name):
         raise SddError("use lower case letters, digits and dashes for the feature name")
+    pr = Product(root)
+    if pr.exists and a.name in pr.entries():
+        problems = pr.check_plan() + pr.check_review("roadmap")
+        if problems:
+            return fail(problems)
+        a.brief = a.brief or pr.dir / "brief.md"
+    if not a.brief:
+        raise SddError("--brief is needed" + (f": {a.name} is not in specs/roadmap.md" if pr.exists else ""))
     brief = Path(a.brief)
     if not brief.is_file() or not brief.read_text().strip():
         raise SddError(f"brief not found or empty: {brief}")
@@ -331,11 +415,14 @@ def cmd_init(root, a):
     shutil.copyfile(brief, folder / "brief.md")
     for t in ("requirements.md", "design.md"):
         shutil.copyfile(TEMPLATES / t, folder / t)
+    earlier = [f.state["commands"] for f in features(root) if f.state["commands"]]
     state = {"phase": "requirements", "checkpoint": a.checkpoint, "blocked": None,
-             "brief": sha((folder / "brief.md").read_bytes()), "commands": {}, "test_paths": [],
+             "brief": sha((folder / "brief.md").read_bytes()), "commands": earlier[-1] if earlier else {}, "test_paths": [],
              "slices_done": [], "failed_attempts": {}, "reviews": {}}
     (folder / "state.json").write_text(json.dumps(state, indent=2) + "\n")
     print(f"created {folder.relative_to(root)}")
+    if earlier:
+        print("took over the commands of the last feature: change them with 'sdd commands' if needed")
     print(Feature(root, folder).next_step())
 
 
@@ -353,6 +440,8 @@ def cmd_gate(f, a):
         if f.phase == "done" and Feedback(f.root).feature_done():
             print(f"Little feedback lately: checkpoints are now '{Feedback(f.root).data['level']}'. Tell the person.")
     print("PASSED\n" + f.next_step())
+    if f.phase == "done" and Product(f.root).exists:
+        print(Product(f.root).next_step())
 
 
 def cmd_check(f, a):
@@ -387,27 +476,62 @@ def cmd_slice_done(f, a):
     print("PASSED\n" + f.next_step())
 
 
-def cmd_review(f, a):
-    p = Path(a.file).resolve()
-    if p.parent != (f.dir / "reviews").resolve() or not p.is_file():
-        raise SddError(f"save the reviewer's reply in {f.dir / 'reviews'} first")
-    if any(r["file"] == p.name for r in f.state.get("review_log", [])):
+def record_review(owner, kind, file, print_):
+    """owner is a Feature or the Product: anything with dir, state and save()."""
+    p = Path(file).resolve()
+    if p.parent != (owner.dir / "reviews").resolve() or not p.is_file():
+        raise SddError(f"save the reviewer's reply in {owner.dir / 'reviews'} first")
+    log = owner.state.setdefault("review_log", [])
+    if any(r["file"] == p.name for r in log):
         raise SddError(f"{p.name} is already recorded: save each review under a new name")
     m = re.search(r"^\W*VERDICT:\W*(PASS|FAIL)\b", p.read_text(), re.M)
     if not m:
         raise SddError("the review has no 'VERDICT: PASS' or 'VERDICT: FAIL' line")
-    print_ = f.spec_print() if a.kind == "spec" else f.tree_print()
-    f.state["reviews"][a.kind] = {"verdict": m[1], "file": p.name, "print": print_}
-    f.state.setdefault("review_log", []).append({"kind": a.kind, "file": p.name, "verdict": m[1]})
-    f.save()
-    print(f"recorded {a.kind} review: {m[1]}")
+    owner.state["reviews"][kind] = {"verdict": m[1], "file": p.name, "print": print_}
+    log.append({"kind": kind, "file": p.name, "verdict": m[1]})
+    owner.save()
+    print(f"recorded {kind} review: {m[1]}")
     streak = 0
-    for r in reversed([r for r in f.state["review_log"] if r["kind"] == a.kind]):
+    for r in reversed([r for r in log if r["kind"] == kind]):
         if r["verdict"] == "PASS":
             break
         streak += 1
     if streak >= MAX_REVIEWS:
         print(f"{streak} failed reviews in a row: run 'sdd block' and ask the person how to go on.")
+
+
+def cmd_review(f, a):
+    record_review(f, a.kind, a.file, f.spec_print() if a.kind == "spec" else f.tree_print())
+
+
+def cmd_product_review(root, a):
+    pr = Product(root)
+    if not pr.exists:
+        raise SddError("no product: start with 'sdd plan'")
+    problems = pr.check_plan()
+    if a.kind == "product":
+        problems += [f"feature {e} is not done" for e in pr.pending()]
+    if problems:
+        return fail(problems)
+    record_review(pr, a.kind, a.file, tree_print(root))
+    print(pr.next_step())
+
+
+def cmd_plan(root, a):
+    pr = Product(root)
+    if pr.exists:
+        raise SddError("specs/product.json already exists: use 'sdd next' to resume")
+    brief = Path(a.brief)
+    if not brief.is_file() or not brief.read_text().strip():
+        raise SddError(f"brief not found or empty: {brief}")
+    (pr.dir / "reviews").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(brief, pr.dir / "brief.md")
+    for t in ("roadmap.md", "architecture.md"):
+        if not (pr.dir / t).exists():
+            shutil.copyfile(TEMPLATES / t, pr.dir / t)
+    pr.state["brief"] = sha((pr.dir / "brief.md").read_bytes())
+    pr.save()
+    print(pr.next_step())
 
 
 def cmd_commands(f, a):
@@ -455,26 +579,42 @@ def cmd_checkpoints(root, a):
     print(f"checkpoints: {a.level}. It still adapts to later feedback.")
 
 
-def cmd_block(f, a):
-    f.state["blocked"] = a.question
-    f.save()
+def in_charge(root, name):
+    """The open feature, or else the product, or else the last finished feature."""
+    pr = Product(root)
+    if pr.exists and not name and all(f.phase == "done" for f in features(root)):
+        return pr
+    return current(root, name)
+
+
+def cmd_block(root, a):
+    x = in_charge(root, a.feature)
+    x.state["blocked"] = a.question
+    x.save()
     print("blocked: ask the person now, with your recommendation")
 
 
-def cmd_unblock(f, a):
-    f.state["blocked"] = None
-    f.save()
-    print(f.next_step())
+def cmd_unblock(root, a):
+    x = in_charge(root, a.feature)
+    x.state["blocked"] = None
+    x.save()
+    print(x.next_step())
 
 
-def cmd_next(f, a):
-    print(f.next_step())
+def cmd_next(root, a):
+    print(in_charge(root, a.feature).next_step())
 
 
 def stop_hook():
     """Sends Claude back to work while a feature is open. A hook must never break a session."""
     try:
-        active = [f for f in features(find_root()) if f.phase != "done" and not f.state["blocked"]]
+        root = find_root()
+        active = [f for f in features(root) if f.phase != "done"]
+        pr = Product(root)
+        verdict = pr.state["reviews"].get("product", {}).get("verdict")
+        if not active and pr.exists and (pr.pending() or verdict != "PASS"):  # later small changes are fine
+            active = [pr]
+        active = [x for x in active if not x.state["blocked"]]
     except Exception:
         return 0
     if not active:
@@ -489,12 +629,16 @@ def main():
     ap = argparse.ArgumentParser(prog="sdd", description=__doc__)
     ap.add_argument("--feature", help="needed only when several features are open")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("init", help="create specs/<name>/ from a brief")
-    p.add_argument("name")
+    p = sub.add_parser("plan", help="start a product that needs several features")
     p.add_argument("--brief", required=True)
+    p.set_defaults(root_fn=cmd_plan)
+    p = sub.add_parser("init", help="create specs/<name>/ from a brief")
+    p.set_defaults(root_fn=cmd_init)
+    p.add_argument("name")
+    p.add_argument("--brief", help="not needed for a feature in specs/roadmap.md")
     p.add_argument("--checkpoint", choices=["auto", *CHECKPOINTS], default="auto",
                    help="auto (default) follows the person's feedback; the others are fixed for this feature")
-    sub.add_parser("next", help="say what to do now").set_defaults(fn=cmd_next)
+    sub.add_parser("next", help="say what to do now").set_defaults(root_fn=cmd_next)
     sub.add_parser("check", help="check the current phase without advancing").set_defaults(fn=cmd_check)
     sub.add_parser("gate", help="check the current phase and advance").set_defaults(fn=cmd_gate)
     p = sub.add_parser("commands", help="register the commands that prove the project works")
@@ -506,7 +650,7 @@ def main():
     p.add_argument("slice")
     p.set_defaults(fn=cmd_slice_done)
     p = sub.add_parser("review", help="record a reviewer's reply")
-    p.add_argument("kind", choices=["spec", "final"])
+    p.add_argument("kind", choices=["spec", "final", "roadmap", "product"])
     p.add_argument("--file", required=True)
     p.set_defaults(fn=cmd_review)
     sub.add_parser("approve", help="the person approved the current phase").set_defaults(fn=cmd_approve)
@@ -516,19 +660,20 @@ def main():
     p.set_defaults(fn=cmd_feedback)
     p = sub.add_parser("checkpoints", help="the person asked for more or fewer checkpoints")
     p.add_argument("level", choices=CHECKPOINTS)
+    p.set_defaults(root_fn=cmd_checkpoints)
     p = sub.add_parser("block", help="stop and wait for the person")
     p.add_argument("question")
-    p.set_defaults(fn=cmd_block)
-    sub.add_parser("unblock", help="the person answered").set_defaults(fn=cmd_unblock)
+    p.set_defaults(root_fn=cmd_block)
+    sub.add_parser("unblock", help="the person answered").set_defaults(root_fn=cmd_unblock)
     sub.add_parser("stop-hook", help="used by the Stop hook")
     a = ap.parse_args()
     if a.cmd == "stop-hook":
         return stop_hook()
     root = find_root()
-    if a.cmd == "init":
-        return cmd_init(root, a)
-    if a.cmd == "checkpoints":
-        return cmd_checkpoints(root, a)
+    if a.cmd == "review" and a.kind in ("roadmap", "product"):
+        return cmd_product_review(root, a)
+    if hasattr(a, "root_fn"):
+        return a.root_fn(root, a)
     return a.fn(current(root, a.feature), a)
 
 

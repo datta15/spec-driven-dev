@@ -10,6 +10,17 @@ feature folder. Read `brief.md` first and form your own view of what was asked.
 Then read `requirements.md`, `design.md`, every file in `slices/`, and any
 existing code they refer to.
 
+**A feature of a larger product.** If `specs/roadmap.md` exists, also read it and
+`specs/architecture.md`. The feature answers only for its own roadmap entry. Other
+statements of the brief are out of scope, unless no entry covers them.
+
+**Roadmap review.** If you are asked for one, you get the `specs/` folder. Read
+`brief.md`, `roadmap.md` and `architecture.md`, and look for: statements of the brief
+that no feature covers, features that leave nothing usable, a hard risk that is left
+for late, an architecture that cannot keep one of its guarantees (try to construct
+the sequence of events that breaks it), a guarantee in the brief that is missing, and
+an attack that would not notice the breakage. The list below does not apply then.
+
 Look for problems that would make the result wrong:
 
 1. **Lost or invented scope.** For each statement in the brief, name the

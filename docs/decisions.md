@@ -13,3 +13,9 @@ choice it was. Everything marked Claude can be changed: say so.
 | 6 | 31 Dec 10:20 | Trials: easy is a tiny converter, medium changes the existing splitbill, hard is a booking website | Each tests something new: not overdoing it, working in existing code, and a project that must be split up | Claude |
 | 7 | 31 Dec 10:16 | Merge into both main branches when something is ready | "You can merge into the two repos" | Datta |
 | 8 | 31 Dec 10:25 | Spell out a short path for small jobs: branch, tests, hostile input, assumptions in the commit message | The easy trial rightly skipped the specs, but had to guess what still applied | Claude |
+| 9 | 31 Dec 10:20 | New scale. Medium is: shared offline notes, a small language, a mini database, a multi-user spreadsheet, a job scheduler | "Use these as medium category". Replaces choice 6 | Datta |
+| 10 | 31 Dec 10:45 | Add a plan level above the feature: roadmap, architecture with guarantees, a review before the build and one of the whole product at the end | The medium projects do not fit into one feature | Claude |
+| 11 | 31 Dec 10:45 | Every promise such as "nothing gets lost" needs an attack: random input, a trusted model to compare with, failures caused on purpose | Examples cannot show that something never happens | Claude |
+| 12 | 31 Dec 10:45 | Features are built one after another in one session, not in parallel | Parallel builders need interfaces that are already right. Look at this again after the trials | Claude |
+| 13 | 31 Dec 10:45 | The hard trial is a WebAssembly runtime that compiles to machine code | Clearly harder than the medium five, and an official test suite judges it, not Claude | Claude |
+| 14 | 31 Dec 10:45 | Easy trials are merged into mock-project's main. Each large trial stays on its own branch | Seven products in one folder would get in each other's way | Claude |

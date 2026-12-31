@@ -27,6 +27,15 @@ review. In that case start by re-running its blocking findings. Work in this ord
    committed (`git log -p -- <file>`). Was anything weakened to make it pass?
 7. Read `report.md`. Is every claim true?
 
+**A feature of a larger product.** If `specs/roadmap.md` exists, the feature answers
+only for its own entry there. Check that what worked before still works.
+
+**Product review.** If you are asked for one, you get the `specs/` folder. Judge the
+whole product against `specs/brief.md`, not the features one by one. Concentrate on
+what falls between them: several features used together, long sessions, restarts. For
+each guarantee in `architecture.md`, run its attack, read whether it could notice a
+real breakage, and then invent an attack of your own.
+
 A finding is **blocking** if a criterion or the brief is not met, data can be lost
 or wrong, a test proves nothing, or the report is untrue. Style is not a finding.
 If you saw it fail, it is blocking: do not talk yourself out of it. If you could

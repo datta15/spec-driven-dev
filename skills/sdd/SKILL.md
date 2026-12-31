@@ -57,8 +57,8 @@ the level above, delete it. Link by ID instead.
     at least one test, run the result with input you did not write the code for,
     and list your assumptions in the commit message and in your last message.
   - **Too big** (you expect more than about 25 acceptance criteria or 10 slices):
-    split it into features that each deliver something usable. List them in order
-    in `specs/roadmap.md` and take them one at a time through all the steps.
+    read `${CLAUDE_SKILL_DIR}/large.md` now. It splits the work into features and
+    takes each one through the steps below.
   - Otherwise work on a branch, not the default one, and run
     `sdd init <feature> --brief <path>`. Then read `specs/feedback.json` if it
     exists: it holds what the person corrected before. Do not make them say it
@@ -108,7 +108,10 @@ Then cut the work into slices, one file each from `templates/slice.md`:
 Register the commands that prove the project works. They must exit non-zero on
 failure and need no person:
 
-    sdd commands --test "<cmd>" [--lint "<cmd>"] [--typecheck "<cmd>"] [--build "<cmd>"] --test-paths tests
+    sdd commands --test "<cmd>" [--lint "<cmd>"] [--typecheck "<cmd>"] [--build "<cmd>"] --test-paths <paths>
+
+The commands check the whole project. The test paths are only this feature's own
+tests, since criterion IDs start again in every feature.
 
 **Spec review.** Run `sdd check` first so the reviewer does not spend time on
 missing IDs. Then start the `spec-reviewer` agent in a fresh context with only

@@ -1,0 +1,76 @@
+# Products that need several features
+
+Read this when step 0 says "too big". You plan the whole once, then take the
+features one at a time through steps 1 to 4 of `SKILL.md`, and check the whole
+again at the end.
+
+## Plan
+
+Run `sdd plan --brief <path>`. It creates these files in `specs/`:
+
+- `architecture.md`: only what more than one feature depends on. Parts, shared
+  formats and interfaces, guarantees, limits.
+- `roadmap.md`: the features in build order.
+
+How to cut the roadmap:
+
+- After every feature the product runs and does something a user wants. The first
+  one is the thinnest whole product, not a foundation layer.
+- Second comes whatever could prove the architecture wrong. That is usually the
+  hardest guarantee in the brief, not the biggest feature.
+- Aim for 3 to 8 features of 5 to 25 acceptance criteria each. Split what is
+  larger and merge what is smaller.
+- Every statement in the brief is assigned to a feature or listed as cut.
+- If there is a deadline, put what matters most to the person first, so that
+  stopping early still leaves a useful product. Never skip a gate to be faster:
+  cut features from the end and say so.
+
+**Guarantees need an attack.** Words like "never", "always", "nothing gets lost",
+"even if" and "at the same time" are promises about every state, and a handful of
+examples cannot show them. For each one, write an attack into `architecture.md`, and
+build it in the first feature that depends on the guarantee:
+
+- Compare with something you trust: a slow and simple model of the same behavior,
+  an existing program, or an official test suite. Prefer one you did not write.
+- Make the input with a seeded random generator, and print the seed on failure.
+- Cause the failure on purpose: kill the process at every write, drop, repeat and
+  reorder messages, run operations at the same time.
+- Prove that the attack works: break the code once by hand and see it fail.
+- Keep a short run in the test command, and a longer one as a separate command that
+  you run before the final and the product review.
+
+**Roadmap review.** Start `spec-reviewer` with the `specs/` folder path, the words
+"roadmap review", and the file to write, `specs/reviews/roadmap-N.md`. Run
+`sdd review roadmap --file <that file>`, and fix and repeat like a spec review.
+
+## Build
+
+For each feature in turn: `sdd init <name>`, then steps 1 to 4 of `SKILL.md`. The
+brief is copied for you. The feature answers only for its own roadmap entry. Its
+`design.md` refers to `architecture.md` and does not repeat it.
+
+- Put its tests in a folder of their own, such as `tests/<name>/`, and register that
+  with `--test-paths`, because every feature has an AC-1.1. The test *command* still
+  runs everything.
+- When the test command takes longer than about a minute, make it run in parallel or
+  move the long attacks to the separate command.
+
+Between two features, look up from the details:
+
+1. Use the whole product for a few minutes, like a user would.
+2. Is the architecture still right? If not, change it now, and list the change
+   under Changes in the roadmap. Later it only gets more expensive.
+3. Is the rest of the roadmap still the best order? Change it if not.
+4. Pay back what the last feature left messy, in a commit of its own.
+
+If a change to the architecture breaks a finished feature, its tests show it. Fix it
+as part of the current feature. You do not need to reopen the old one.
+
+## Finish
+
+When `sdd next` asks for the product review: write `specs/report.md` from the report
+template, and run the long attacks. Then start `implementation-verifier` with the
+`specs/` folder path, the words "product review", and the file to write,
+`specs/reviews/product-N.md`. Run `sdd review product --file <that file>`. The work
+is done when `sdd next` prints `[product] DONE`. Then do step 5 of `SKILL.md`, once
+for the whole product.

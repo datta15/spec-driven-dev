@@ -44,7 +44,8 @@ faster, and the instructions tell Claude to say so.
 | Path | What it is |
 | :- | :- |
 | [`skills/sdd/SKILL.md`](skills/sdd/SKILL.md) | The step by step instructions. Start reading here. |
-| [`skills/sdd/templates/`](skills/sdd/templates) | Requirements, design, slice and report |
+| [`skills/sdd/large.md`](skills/sdd/large.md) | What is added when the brief is too big for one feature |
+| [`skills/sdd/templates/`](skills/sdd/templates) | Requirements, design, slice, report, and the plan of a large product |
 | [`skills/sdd/scripts/sdd.py`](skills/sdd/scripts/sdd.py) | Checks that do not depend on Claude's judgment |
 | [`agents/`](agents) | Two reviewers that start without knowing the builder's reasoning |
 | [`docs/research.md`](docs/research.md) | Why it works this way, with sources, and what the trial showed |

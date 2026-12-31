@@ -8,7 +8,7 @@ git -C "$target" rev-parse --show-toplevel >/dev/null || { echo "error: $target 
 command -v python3 >/dev/null || { echo "error: python3 is required" >&2; exit 1; }
 target=$(git -C "$target" rev-parse --show-toplevel)
 mkdir -p "$target/.claude/skills/sdd/scripts" "$target/.claude/skills/sdd/templates" "$target/.claude/agents"
-cp "$src/skills/sdd/SKILL.md" "$target/.claude/skills/sdd/"
+cp "$src/skills/sdd/SKILL.md" "$src/skills/sdd/large.md" "$target/.claude/skills/sdd/"
 cp "$src/skills/sdd/scripts/sdd.py" "$target/.claude/skills/sdd/scripts/"
 cp "$src"/skills/sdd/templates/*.md "$target/.claude/skills/sdd/templates/"
 cp "$src"/agents/*.md "$target/.claude/agents/"
