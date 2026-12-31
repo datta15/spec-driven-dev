@@ -23,11 +23,17 @@ You need Claude Code, git and Python 3.9 or later.
 
        /sdd path/to/brief.md
 
+   Where you cannot type a command, ask for it in words: "Use the sdd workflow to
+   build path/to/brief.md".
+
 4. If a session ends early, start a new one and type `/sdd resume`. All progress
    is in files.
 
-To approve the requirements before Claude goes on, say so along with the brief:
-`/sdd brief.md, and let me approve the requirements first`.
+**How often it stops for you.** At first, only when a wrong guess would be costly.
+If you correct a lot, it starts asking you to approve the requirements, and then
+the design as well. After two smooth features in a row it drops a stop again. You
+can always just say it: "ask me less", or "let me approve the design". Your
+corrections are kept in `specs/feedback.json`, so that later features use them.
 
 Skip it for small changes. For a bug fix or a one-file change a normal prompt is
 faster, and the instructions tell Claude to say so.

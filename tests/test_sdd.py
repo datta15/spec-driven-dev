@@ -153,6 +153,56 @@ class Workflow(unittest.TestCase):
         self.passes("approve")
         self.passes("gate")
 
+    def level(self):
+        return json.loads((self.root / "specs/feedback.json").read_text())["level"]
+
+    def test_feedback_adds_checkpoints(self):
+        self.passes("init", "thing", "--brief", "b.md")
+        (self.f / "requirements.md").write_text(REQ)
+        self.passes("feedback", "not like that")
+        self.passes("feedback", "nor that")
+        self.assertEqual(self.level(), "none")
+        self.assertIn("now 'requirements'", self.passes("feedback", "or that"))
+        self.refuses("not approved the requirements", "gate")
+        self.passes("approve")
+        self.passes("gate")
+        self.passes("feedback", "redo", "--rework")
+        self.assertIn("now 'design'", self.passes("feedback", "redo", "--rework"))
+        (self.f / "design.md").write_text("# D\n")
+        (self.f / "slices/01-a.md").write_text(SLICE.format("AC-1.1, AC-1.2", "none"))
+        self.passes("commands", "--test", "true", "--test-paths", "tests")
+        self.review("spec", 1, "PASS")
+        self.refuses("not approved the design", "gate")
+        self.passes("approve")
+        (self.f / "design.md").write_text("# D2\n")
+        self.refuses("not approved the design", "gate")
+        self.passes("approve")
+        self.assertIn("build slice 01", self.passes("gate"))
+        self.refuses("nothing to approve", "approve")
+
+    def test_calm_features_drop_a_checkpoint(self):
+        self.to_verify()
+        self.passes("checkpoints", "design")
+        fb = self.root / "specs/feedback.json"
+        fb.write_text(json.dumps({**json.loads(fb.read_text()), "calm_runs": 1}))
+        self.review("final", 1, "PASS")
+        self.passes("feedback", "a small thing")  # must not make the review stale, resets the calm count
+        self.passes("gate")
+        self.assertEqual((self.level(), json.loads(fb.read_text())["calm_runs"]), ("design", 1))
+        state = json.loads((self.f / "state.json").read_text())
+        (self.f / "state.json").write_text(json.dumps({**state, "phase": "verify"}))
+        self.assertIn("now 'requirements'", self.passes("gate"))
+
+    def test_a_choice_for_one_feature_wins(self):
+        self.passes("init", "thing", "--brief", "b.md", "--checkpoint", "none")
+        (self.f / "requirements.md").write_text(REQ)
+        for _ in range(4):
+            self.passes("feedback", "no", "--rework")
+        self.assertEqual(self.level(), "design")
+        self.passes("gate")
+        self.passes("checkpoints", "none")
+        self.assertEqual(self.level(), "none")
+
     def test_stop_hook(self):
         self.assertEqual(self.sdd("stop-hook"), (0, ""))
         self.passes("init", "thing", "--brief", "b.md")

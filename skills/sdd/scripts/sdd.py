@@ -15,6 +15,9 @@ from pathlib import Path
 
 PHASES = ["requirements", "design", "build", "verify", "done"]
 MAX_REVIEWS = 3
+CHECKPOINTS = ["none", "requirements", "design"]  # each level includes the ones before it
+RAISE_AT = 3  # feedback points in one feature; a correction is 1, one that causes rework 2
+CALM_RUNS = 2  # features in a row with at most one point before a checkpoint is dropped
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 AC_DEF = re.compile(r"^\s*[-*]\s+\**AC-(\d+\.\d+)\**\s*:(.*)$", re.M)
 REQ_DEF = re.compile(r"^#+\s+REQ-(\d+)\b", re.M)
@@ -45,6 +48,46 @@ def sha(*chunks):
 
 def strip_comments(text):
     return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+
+class Feedback:
+    """What the person corrected so far, and how many checkpoints that has earned."""
+
+    def __init__(self, root):
+        self.path = root / "specs" / "feedback.json"
+        self.data = {"level": "none", "points": 0, "calm_runs": 0, "entries": []}
+        if self.path.exists():
+            self.data.update(json.loads(self.path.read_text()))
+
+    def save(self):
+        self.path.parent.mkdir(exist_ok=True)
+        self.path.write_text(json.dumps(self.data, indent=2, ensure_ascii=False) + "\n")
+
+    def shift(self, by):
+        i = CHECKPOINTS.index(self.data["level"]) + by
+        self.data["level"] = CHECKPOINTS[max(0, min(i, len(CHECKPOINTS) - 1))]
+        self.data["points"] = self.data["calm_runs"] = 0
+
+    def add(self, feature, text, rework):
+        """Returns True if this correction added a checkpoint."""
+        self.data["entries"].append({"feature": feature, "said": text, "rework": rework})
+        self.data["points"] += 2 if rework else 1
+        self.data["calm_runs"] = 0
+        before = self.data["level"]
+        if self.data["points"] >= RAISE_AT:
+            self.shift(+1)
+        self.save()
+        return self.data["level"] != before
+
+    def feature_done(self):
+        """Returns True if a calm stretch dropped a checkpoint."""
+        before = self.data["level"]
+        self.data["calm_runs"] = self.data["calm_runs"] + 1 if self.data["points"] <= 1 else 0
+        self.data["points"] = 0
+        if self.data["calm_runs"] >= CALM_RUNS:
+            self.shift(-1)
+        self.save()
+        return self.data["level"] != before
 
 
 class Feature:
@@ -88,12 +131,16 @@ class Feature:
     def spec_print(self):
         return sha((self.dir / "requirements.md").read_bytes())
 
+    def design_print(self):
+        files = [self.dir / "requirements.md", self.dir / "design.md", *sorted((self.dir / "slices").glob("*.md"))]
+        return sha(*[p.read_bytes() for p in files if p.exists()])
+
     def tree_print(self):
         listed = git(self.root, "ls-files", "-co", "--exclude-standard", "-z").stdout.split("\0")
         mine = self.dir.relative_to(self.root).as_posix()
         chunks = []
         for f in sorted(set(filter(None, listed))):
-            if f == f"{mine}/state.json" or f.startswith(f"{mine}/reviews/"):
+            if f in (f"{mine}/state.json", "specs/feedback.json") or f.startswith(f"{mine}/reviews/"):
                 continue
             p = self.root / f
             if p.is_file():
@@ -201,17 +248,25 @@ class Feature:
     def open_slices(self):
         return [n for n in self.slices() if n not in self.state["slices_done"]]
 
+    def checkpoint(self):
+        """What the person chose for this feature, or else what their feedback has earned."""
+        chosen = self.state["checkpoint"]
+        return Feedback(self.root).data["level"] if chosen == "auto" else chosen
+
+    def check_approval(self):
+        if CHECKPOINTS.index(self.checkpoint()) < CHECKPOINTS.index(self.phase):
+            return []
+        now = self.spec_print() if self.phase == "requirements" else self.design_print()
+        if self.state.get("approved", {}).get(self.phase) == now:
+            return []
+        return [f"the person has not approved the {self.phase}: block, ask, then run 'sdd approve' once they say yes"]
+
     def check_phase(self):
         """Problems that keep the current phase from ending."""
         if self.phase == "requirements":
-            out = self.check_requirements()
-            if self.state["checkpoint"] == "requirements" and not out:
-                if self.state.get("approved") != self.spec_print():
-                    out.append("the person has not approved these requirements: ask, "
-                               "then run 'sdd approve' once they say yes")
-            return out
+            return self.check_requirements() or self.check_approval()
         if self.phase == "design":
-            return self.check_specs() + self.check_review("spec")
+            return self.check_specs() + self.check_review("spec") or self.check_approval()
         if self.phase == "build":
             return self.check_specs() + [f"slice {n} is not done" for n in self.open_slices()]
         if self.phase == "verify":
@@ -295,6 +350,8 @@ def cmd_gate(f, a):
         if f.phase == "verify" and not (f.dir / "report.md").exists():
             shutil.copyfile(TEMPLATES / "report.md", f.dir / "report.md")
         f.save()
+        if f.phase == "done" and Feedback(f.root).feature_done():
+            print(f"Little feedback lately: checkpoints are now '{Feedback(f.root).data['level']}'. Tell the person.")
     print("PASSED\n" + f.next_step())
 
 
@@ -364,10 +421,38 @@ def cmd_commands(f, a):
 
 
 def cmd_approve(f, a):
-    f.state["approved"] = f.spec_print()
+    if f.phase not in ("requirements", "design"):
+        raise SddError(f"nothing to approve in the {f.phase} phase")
+    f.state.setdefault("approved", {})[f.phase] = f.spec_print() if f.phase == "requirements" else f.design_print()
     f.state["blocked"] = None
     f.save()
-    print("recorded the person's approval of requirements.md")
+    print(f"recorded the person's approval of the {f.phase}")
+
+
+def cmd_feedback(f, a):
+    fb = Feedback(f.root)
+    raised = fb.add(f.dir.name, a.text, a.rework)
+    level = fb.data["level"]
+    if not raised:
+        print(f"recorded. Checkpoints: {level}, points: {fb.data['points']} of {RAISE_AT}")
+    elif f.state["checkpoint"] != "auto":
+        print(f"recorded. Later features get checkpoints: {level}. This one keeps what the person chose.")
+    else:
+        print(f"recorded. A lot of feedback: checkpoints are now '{level}'. Tell the person."
+              + (" In the build phase: stop once and show how the open slices change."
+                 if f.phase == "build" else ""))
+
+
+def cmd_checkpoints(root, a):
+    fb = Feedback(root)
+    fb.data["level"] = a.level
+    fb.data["points"] = fb.data["calm_runs"] = 0
+    fb.save()
+    for f in features(root):
+        if f.phase != "done":
+            f.state["checkpoint"] = "auto"
+            f.save()
+    print(f"checkpoints: {a.level}. It still adapts to later feedback.")
 
 
 def cmd_block(f, a):
@@ -407,7 +492,8 @@ def main():
     p = sub.add_parser("init", help="create specs/<name>/ from a brief")
     p.add_argument("name")
     p.add_argument("--brief", required=True)
-    p.add_argument("--checkpoint", choices=["none", "requirements"], default="none")
+    p.add_argument("--checkpoint", choices=["auto", *CHECKPOINTS], default="auto",
+                   help="auto (default) follows the person's feedback; the others are fixed for this feature")
     sub.add_parser("next", help="say what to do now").set_defaults(fn=cmd_next)
     sub.add_parser("check", help="check the current phase without advancing").set_defaults(fn=cmd_check)
     sub.add_parser("gate", help="check the current phase and advance").set_defaults(fn=cmd_gate)
@@ -423,7 +509,13 @@ def main():
     p.add_argument("kind", choices=["spec", "final"])
     p.add_argument("--file", required=True)
     p.set_defaults(fn=cmd_review)
-    sub.add_parser("approve", help="the person approved requirements.md").set_defaults(fn=cmd_approve)
+    sub.add_parser("approve", help="the person approved the current phase").set_defaults(fn=cmd_approve)
+    p = sub.add_parser("feedback", help="record a correction by the person")
+    p.add_argument("text")
+    p.add_argument("--rework", action="store_true", help="finished work has to be redone because of it")
+    p.set_defaults(fn=cmd_feedback)
+    p = sub.add_parser("checkpoints", help="the person asked for more or fewer checkpoints")
+    p.add_argument("level", choices=CHECKPOINTS)
     p = sub.add_parser("block", help="stop and wait for the person")
     p.add_argument("question")
     p.set_defaults(fn=cmd_block)
@@ -435,6 +527,8 @@ def main():
     root = find_root()
     if a.cmd == "init":
         return cmd_init(root, a)
+    if a.cmd == "checkpoints":
+        return cmd_checkpoints(root, a)
     return a.fn(current(root, a.feature), a)
 
 

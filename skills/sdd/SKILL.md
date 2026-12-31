@@ -1,8 +1,7 @@
 ---
 name: sdd
-description: Take a high-level spec to working, verified code by writing requirements, design and low-level slice specs first, then building and checking each slice. Use for a new feature or small project described in a brief. Not for one-file fixes.
+description: Take a high-level spec to working, verified code by writing requirements, design and low-level slice specs first, then building and checking each slice. Use when the person asks to build a feature or small project from a brief or high-level spec, or mentions sdd. Not for bug fixes or one-file changes.
 argument-hint: <path to the high-level spec, or "resume">
-disable-model-invocation: true
 hooks:
   Stop:
     - hooks:
@@ -16,7 +15,7 @@ Input: $ARGUMENTS
 
 You own this from the high-level spec to verified code. The person wrote the
 brief and will read the final report. Between those two points they expect to
-hear from you only for the reasons listed under "When to ask".
+hear from you only for the reasons under "When to ask" and "How often to stop".
 
 The tool below checks the facts (IDs, coverage, order, tests, stale reviews).
 You supply the judgment. It is written `sdd` from here on:
@@ -51,8 +50,9 @@ the level above, delete it. Link by ID instead.
     split it into features that each deliver something usable. List them in order
     in `specs/roadmap.md` and take them one at a time through all the steps.
   - Otherwise work on a branch, not the default one, and run
-    `sdd init <feature> --brief <path>`. Add `--checkpoint requirements` if the
-    person wants to approve the requirements before you go on.
+    `sdd init <feature> --brief <path>`. Then read `specs/feedback.json` if it
+    exists: it holds what the person corrected before. Do not make them say it
+    twice.
 
 ## Step 1. Requirements
 
@@ -179,6 +179,35 @@ To ask: collect every open question first, so that there is one interruption and
 not five. For each give your recommendation and what each answer changes. Run
 `sdd block "<short question>"` and ask. When they answer, write the answer into
 `requirements.md`, run `sdd unblock`, and go on.
+
+## How often to stop
+
+Runs start with no fixed checkpoints. They are added when the person turns out to
+have a lot of feedback, and dropped again when things go smoothly:
+
+| Level | You stop for approval |
+| :- | :- |
+| `none` | Never, apart from "When to ask" |
+| `requirements` | Before `design.md` |
+| `design` | Also before the first slice is built |
+
+- **Record every correction** in the person's own words:
+  `sdd feedback "<what they said>"`, with `--rework` if finished work has to be
+  redone. A correction is any message that changes something you had decided.
+  Answers to your questions, new wishes and praise are not corrections.
+- The tool adds a level after about three corrections in one feature, or two that
+  cause rework, and drops one after two calm features in a row. When it says so,
+  tell the person in one line.
+- If they ask for more or fewer stops, do it at once: `sdd checkpoints <level>`.
+  For one feature only, use `sdd init ... --checkpoint <level>`.
+- If the level goes up while you are building, stop once, show how the open slices
+  change because of the feedback, and go on when they agree.
+
+At a checkpoint, `sdd gate` says that approval is missing. Run
+`sdd block "approve the <phase>"` and show a summary that takes two minutes to
+read: what will be built, the assumptions most likely to be wrong, and the link to
+the file. After a yes run `sdd approve` and `sdd gate`. If they want changes,
+record them as feedback, make them, and ask again.
 
 ## When a spec is wrong
 

@@ -49,6 +49,10 @@ changed the workflow:
   towards features that nobody had asked for.
 - The slow test commands run only after the quick checks pass.
 
+After the trial, the checkpoints became adaptive: they start low and grow with the
+amount of feedback. The rule (three corrections, or two that cause rework) is a
+first guess, not a measured value.
+
 ### Not tested yet
 
 - The same Claude that wrote the instructions also built the trial. A fresh session
