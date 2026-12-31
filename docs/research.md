@@ -90,9 +90,10 @@ about 12:45 and again at 14:57 UTC. **None is finished.**
 
 What they showed:
 
-- **Polishing was the biggest problem.** After two hours none of the five medium trials
-  had started building its second feature. The spreadsheet plan took 12 review rounds.
-  With two rounds and a backlog, four of them finished a feature within 25 minutes.
+- **Polishing was the biggest problem.** After about two hours (one for the spreadsheet) four of the five
+  medium trials were still on their first feature. The spreadsheet plan took 12 review rounds.
+  With two rounds and a backlog, four of them finished a feature in the next 26 minutes, partly
+  because open findings could now be deferred.
   The hard trial started with the new rules: 2 rounds for its plan, 1 for its first spec,
   1 for its first final review.
 - **Attacks found more than reviews did**, and faster: comparing with SQLite, killing

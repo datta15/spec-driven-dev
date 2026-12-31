@@ -58,9 +58,8 @@ blocking only because a criterion says "every" or "any". Style is not a finding.
 could not check something, say so instead of assuming that it works.
 
 Start the file you were given early and add findings as you make them, because a review
-can be cut off. At the end bring it into exactly the form below. Write the verdict line
-last, and
-write no other file in the repository. Then reply with the verdict line and the
+can be cut off. At the end bring it into exactly the form below, and fill in the verdict
+only then. Write no other file in the repository. Then reply with the verdict line and the
 blocking findings only.
 
     VERDICT: PASS        (or FAIL, if there is any blocking finding)
