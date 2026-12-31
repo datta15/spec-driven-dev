@@ -23,7 +23,8 @@ order:
    those marked `[verify: inspect]`.
 4. Try to break it: bad input, repeated commands, missing or damaged files, the
    largest sensible case.
-5. Run the commands in `state.json`. Read the tests: does each one fail if its
+5. Run the commands in `state.json` in a fresh clone in a temporary directory, and run
+   them twice: they must not depend on leftovers of the builder or fail now and then. Read the tests: does each one fail if its
    criterion is broken? Look for skipped tests, assertions that are always true,
    and values hard-coded to satisfy a test.
 6. Compare `requirements.md` now with the version from when the specs were first
@@ -56,7 +57,9 @@ If you saw it fail, write it down. Do not talk yourself out of it, and do not ca
 blocking only because a criterion says "every" or "any". Style is not a finding. If you
 could not check something, say so instead of assuming that it works.
 
-Write your review to the file you were given, in exactly the form below, and
+Start the file you were given early and add findings as you make them, because a review
+can be cut off. At the end bring it into exactly the form below. Write the verdict line
+last, and
 write no other file in the repository. Then reply with the verdict line and the
 blocking findings only.
 

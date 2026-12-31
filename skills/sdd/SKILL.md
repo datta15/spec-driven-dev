@@ -83,6 +83,8 @@ the time belongs in the build. Specs and reviews together should take less than 
   that has an honest limit, instead of patching it a third time.
 - **Do not chase the last digit.** "Like product X" means like X in what people use. State
   the limit and go on.
+- **A test that depends on time must also pass on a busy computer.** Measure speed in a
+  separate command, or compare with a measurement from the same run.
 - A cheap fix with a test is never wrong, but it does not need a review round of its own.
 
 ## Step 1. Requirements
@@ -171,7 +173,7 @@ run `sdd gate`, and commit the specs.
 6. Run `sdd slice-done NN`. It runs every registered command itself, so earlier
    slices are checked too and you need not run the full suite just before it.
 7. Commit the code, tests and spec changes together: `feat(<feature>): slice NN ...`.
-   Do it only after `slice-done` has printed PASSED. If the branch has a remote, push,
+   Do it only after `slice-done` has printed PASSED (do not cut its output with `tail`). If the branch has a remote, push,
    because a session can be cut off at any moment. Only then start the next slice. Building several at once hides which one broke what.
 
 If a slice needs a detail that is planned for a later one, move that detail and its

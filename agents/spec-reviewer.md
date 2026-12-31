@@ -62,7 +62,9 @@ Finding nothing blocking is a normal outcome, so do not invent something. Do not
 wave a real problem through because it looks small either: if it is wrong, it belongs
 in one of the first two groups.
 
-Write your review to the file you were given, in exactly the form below, and
+Start the file you were given early and add findings as you make them, because a review
+can be cut off. At the end bring it into exactly the form below. Write the verdict line
+last, and
 write no other file in the repository. Then reply with the verdict line and the
 blocking findings only.
 

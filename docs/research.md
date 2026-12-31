@@ -1,6 +1,6 @@
 # Why it works this way
 
-Researched and tried out in December 2026.
+Researched and tried out on 31 December 2026.
 
 ## What the sources say, and what follows from it
 
@@ -75,11 +75,47 @@ withdrew the promise, and the reviewer rightly refused, because the promise came
 the brief. Recording the old behavior first protected the known commands best. It is
 now part of step 1.
 
+**Medium and hard: six large products.** All ran in fresh sessions with nobody to ask.
+Each had about three hours of work, because the account's usage limit stopped them at
+about 12:45 and again at 14:57 UTC. **None is finished.**
+
+| Trial | Finished features | Also built, not through its final review |
+| :- | :- | :- |
+| [Mini database](https://github.com/datta15/mock-project/tree/claude/mini-database) | 2 of 6: tables, transactions | Constraints and indexes. No joins or grouping yet |
+| [Shared offline notes](https://github.com/datta15/mock-project/tree/claude/project-thread-6dpy3w) | 2 of 6: live notes, offline | Sharing |
+| [Programming language](https://github.com/datta15/mock-project/tree/claude/plum-language) | 3 of 7: first programs, whole language, clear errors (two of them with open findings in the backlog) | |
+| [Job scheduler](https://github.com/datta15/mock-project/tree/claude/project-thread-v25e1q) | 3 of 6: cluster, running again, timing | |
+| [Spreadsheet](https://github.com/datta15/mock-project/tree/claude/project-thread-f3274n) | 1 of 6: live grid | Rows, columns and undo; calculation |
+| [WebAssembly runtime](https://github.com/datta15/mock-project/tree/wasm-runtime) (hard) | 1 of 6: runs C programs as machine code | Containment |
+
+What they showed:
+
+- **Polishing was the biggest problem.** After two hours none of the five medium trials
+  had started building its second feature. The spreadsheet plan took 12 review rounds.
+  With two rounds and a backlog, four of them finished a feature within 25 minutes.
+  The hard trial started with the new rules: 2 rounds for its plan, 1 for its first spec,
+  1 for its first final review.
+- **Attacks found more than reviews did**, and faster: comparing with SQLite, killing
+  processes, random edits by several users.
+- **Reviews found what the attacks could not see:** a removed person could get back into
+  a shared note, and the attack repeated the same wrong rule.
+- **Too deep too early.** Even with the new rules, time went into the first features.
+
+I ran the tests of all six branches again at the end. The scheduler, language and
+spreadsheet passed. The database passed after creating a folder that its test script
+expects. In the notes app and the WebAssembly runtime 1 and 2 tests failed
+while other suites ran beside them, and passed when repeated alone.
+
 ### Not tested yet
 
-- The skill loaded by name, and the Stop hook, inside a live session. So far every
-  fresh session worked from the files instead.
-- An existing codebase, a user interface, and a project too big for one feature.
+- A large product from start to end. The product review has never run.
+- `findings.md`, the rules for projects whose result is a measurement or a prediction.
+- The last changes (go wide first, and choices 28 to 30 in the
+  [decision log](decisions.md)).
+- The skill loaded by name, and the Stop hook, in a live session. Sessions that attach the
+  repository late work from the files, where no hook runs.
+- Checkpoints that adapt to feedback, with a real person giving it.
+- Whether all this beats a plain prompt. No trial was built both ways.
 
 [1]: https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
 [2]: https://github.com/github/spec-kit

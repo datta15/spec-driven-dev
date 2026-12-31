@@ -21,8 +21,11 @@ How to cut the roadmap:
 - Aim for features of 5 to 15 acceptance criteria. Split what is larger. The first one
   should be small: a big first feature delays everything that could prove you wrong.
 - Every statement in the brief is assigned to a feature or listed as cut.
-- Get every feature working before you perfect any. With a deadline, plan to have
-  them all by about two thirds of the time, and use the rest for the backlog.
+- **Go wide first.** Everything the brief names by name comes early in a thin but real
+  version. Depth, extras and speed beyond what the brief asks come after that, as features
+  of their own. A user can do more with six thin features than with two perfect ones.
+  With a deadline, plan to have them all by about two thirds of the time.
+- Write the specs of a feature when its turn comes, not all of them ahead.
 - If there is a deadline, put what matters most to the person first, so that
   stopping early still leaves a useful product. Never skip a gate to be faster:
   cut features from the end and say so.
@@ -37,6 +40,8 @@ build it in the first feature that depends on the guarantee:
 - Make the input with a seeded random generator, and print the seed on failure.
 - Cause the failure on purpose: kill the process at every write, drop, repeat and
   reorder messages, run operations at the same time.
+- The check must not repeat the logic of the product. If both contain the same wrong rule,
+  the attack passes.
 - Prove that the attack works: break the code once by hand and see it fail.
 - Keep a short run in the test command, and a longer one as a separate command that
   you run before the final and the product review.
